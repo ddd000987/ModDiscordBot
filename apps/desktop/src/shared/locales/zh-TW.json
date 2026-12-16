@@ -1,0 +1,217 @@
+{
+  "app": {
+    "name": "ModDiscordBot",
+    "version": "版本 {{version}}"
+  },
+  "nav": {
+    "bot": "機器人",
+    "store": "商店",
+    "plugins": "插件",
+    "general": "一般"
+  },
+  "status": {
+    "stopped": "已停止",
+    "connecting": "連線中...",
+    "online": "上線中",
+    "error": "發生錯誤"
+  },
+  "tray": {
+    "tooltip": "ModDiscordBot – {{status}}",
+    "updatesAvailable": "有 {{count}} 個插件可更新",
+    "openSettings": "開啟設定",
+    "connect": "連線",
+    "disconnect": "中斷連線",
+    "restart": "重新啟動應用程式",
+    "quit": "結束"
+  },
+  "notification": {
+    "setupTitle": "ModDiscordBot",
+    "setupBody": "點此設定你的機器人",
+    "crashGuardTitle": "已自動停用插件",
+    "crashGuardBody": "因為機器人持續崩潰，已自動關閉 {{name}}",
+    "appUpdateAvailable": "有新版本 {{version}} 可更新"
+  },
+  "safeMode": {
+    "banner": "安全模式：目前不會載入任何插件",
+    "restartNormally": "以一般模式重新啟動"
+  },
+  "bot": {
+    "title": "機器人",
+    "subtitle": "連線你的 Discord 機器人，並讓它在背景保持上線。",
+    "statusCard": {
+      "label": "目前狀態",
+      "noToken": "尚未設定。請在下方輸入機器人 Token 以開始使用。",
+      "loggedInAs": "已登入為 {{tag}}"
+    },
+    "token": {
+      "title": "機器人 Token",
+      "label": "Discord 機器人 Token",
+      "placeholder": "請貼上你的機器人 Token",
+      "savedHint": "已儲存尾碼為 {{hint}} 的 Token",
+      "show": "顯示",
+      "hide": "隱藏",
+      "saveAndConnect": "儲存並連線",
+      "connect": "連線",
+      "disconnect": "中斷連線",
+      "helpText": "要去哪裡取得 Token？",
+      "helpLink": "開啟 Discord Developer Portal"
+    },
+    "invite": {
+      "button": "將機器人邀請到伺服器",
+      "hintOffline": "請先讓機器人上線，才能產生邀請連結。",
+      "reinviteHint": "新功能需要更多權限，請重新邀請機器人"
+    },
+    "errors": {
+      "title": "連線發生問題",
+      "TOKEN_MISSING": "尚未儲存機器人 Token。請在上方貼上 Token 後點擊「儲存並連線」。",
+      "TOKEN_INVALID": "Discord 拒絕了這組 Token。請確認複製的是完整的 Bot Token（而不是 Client Secret），或在 Developer Portal 重設後重新貼上。",
+      "DISALLOWED_INTENTS": "已安裝的插件需要尚未開啟的 Privileged Gateway Intents 權限。",
+      "DISALLOWED_INTENTS_STEPS": "1. 開啟 Discord Developer Portal 並選擇你的應用程式。\n2. 點選左側的 Bot 分頁。\n3. 往下捲動到 Privileged Gateway Intents，開啟所需的開關（Presence、Server Members 或 Message Content）。\n4. 點擊 Save Changes，然後再試一次連線。",
+      "openPortal": "開啟 Discord Developer Portal",
+      "NETWORK": "無法連線至 Discord。請檢查網路連線或防火牆設定後再試一次。",
+      "BOT_CRASHED": "機器人程序意外中止。你可以嘗試重新啟動。",
+      "UNKNOWN": "發生未預期的錯誤：{{message}}",
+      "retry": "重試"
+    }
+  },
+  "store": {
+    "title": "商店",
+    "subtitle": "瀏覽、安裝與更新機器人插件。",
+    "refresh": "重新整理",
+    "refreshing": "重新整理中...",
+    "searchPlaceholder": "搜尋插件...",
+    "trustNotice": "插件會以與本應用程式相同的權限執行，請只安裝你信任的插件。",
+    "dismiss": "我知道了",
+    "restartBanner": "重新啟動以完成安裝",
+    "restartButton": "重新啟動",
+    "loading": "正在載入商店清單...",
+    "empty": "找不到符合搜尋條件的插件。",
+    "offlineBanner": "無法連線至插件商店：{{error}}",
+    "cachedHint": "目前顯示先前快取的清單。",
+    "retry": "重試",
+    "author": "作者：{{author}}",
+    "dependencies": "相依插件：{{deps}}",
+    "needsPermissions": "所需權限：",
+    "install": "安裝",
+    "installed": "已安裝",
+    "update": "更新至 v{{version}}",
+    "remove": "移除",
+    "requiresNewerApp": "需要較新版本",
+    "requiresNewerAppDetail": "此插件需要較新版本的 ModDiscordBot。",
+    "progress": {
+      "downloading": "正在下載 {{id}}（{{percent}}%）...",
+      "verifying": "正在驗證 {{id}}...",
+      "extracting": "正在解壓縮 {{id}}...",
+      "installing": "正在安裝 {{id}}...",
+      "removing": "正在移除 {{id}}..."
+    },
+    "removeConfirm": {
+      "title": "要移除「{{name}}」嗎？",
+      "body": "這將會從機器人中解除安裝此插件。你在 plugin-data/{{id}} 中儲存的插件資料將會保留。",
+      "cancel": "取消",
+      "confirm": "移除"
+    },
+    "errors": {
+      "NETWORK": "下載插件時發生網路錯誤，請檢查網路連線後再試一次。",
+      "CHECKSUM": "檔案驗證失敗（大小或雜湊值不符），請再試一次。",
+      "INVALID_PACKAGE": "無效的插件套件，無法通過驗證。",
+      "DISK": "無法將插件檔案寫入磁碟，請檢查權限與可用空間。",
+      "API_INCOMPATIBLE": "此插件需要較新版本的 ModDiscordBot。",
+      "DEPENDENCY": "缺少或不相容的相依插件：{{message}}",
+      "CYCLE": "偵測到循環相依的插件。",
+      "NOT_FOUND": "商店中找不到此插件。",
+      "IN_USE": "無法移除，因為以下插件需要它：{{dependents}}"
+    }
+  },
+  "permissions": {
+    "ViewChannel": "檢視頻道",
+    "SendMessages": "傳送訊息",
+    "ReadMessageHistory": "讀取訊息歷史",
+    "EmbedLinks": "嵌入連結",
+    "AttachFiles": "附加檔案",
+    "ManageChannels": "管理頻道",
+    "ManageRoles": "管理身分組",
+    "ManageThreads": "管理討論串",
+    "CreatePublicThreads": "建立公開討論串",
+    "CreatePrivateThreads": "建立私人討論串",
+    "SendMessagesInThreads": "在討論串中傳送訊息",
+    "ManageMessages": "管理訊息",
+    "AddReactions": "新增表情符號反應",
+    "UseExternalEmojis": "使用外部表情符號",
+    "KickMembers": "踢出成員",
+    "BanMembers": "停權成員",
+    "ModerateMembers": "禁言成員",
+    "ManageGuild": "管理伺服器",
+    "ManageNicknames": "管理暱稱",
+    "Connect": "連線語音頻道",
+    "Speak": "在語音頻道發言",
+    "Administrator": "管理者",
+    "generic": "{{name}}"
+  },
+  "plugins": {
+    "title": "插件",
+    "subtitle": "管理已安裝在資料夾中的插件。",
+    "restartBanner": "重新啟動以套用變更",
+    "restartButton": "重新啟動",
+    "empty": "還沒有安裝任何插件。到商店逛逛吧。",
+    "author": "作者：{{author}}",
+    "toggleLabel": "啟用 {{name}}",
+    "states": {
+      "active": "運作中",
+      "pending": "等待中",
+      "failed": "載入失敗",
+      "disabled": "已停用"
+    }
+  },
+  "general": {
+    "title": "一般",
+    "subtitle": "語言、開機啟動行為與診斷紀錄。",
+    "language": {
+      "label": "語言",
+      "description": "變更會立即套用到此視窗與系統匣選單。",
+      "system": "跟隨系統",
+      "en": "English",
+      "zh-TW": "繁體中文"
+    },
+    "startup": {
+      "launchAtLogin": "開機時自動啟動",
+      "launchAtLoginDesc": "登入 Windows 時在背景系統匣中靜默啟動 ModDiscordBot。",
+      "autoConnect": "啟動時自動連線",
+      "autoConnectDesc": "如果已儲存 Token，應用程式啟動時自動讓機器人上線。",
+      "checkUpdates": "自動檢查更新",
+      "checkUpdatesDesc": "在 ModDiscordBot 啟動時檢查應用程式與插件更新。"
+    },
+    "updates": {
+      "title": "應用程式更新",
+      "checkButton": "檢查更新",
+      "checking": "正在檢查更新...",
+      "upToDate": "目前已是最新版本。",
+      "available": "有新版本 {{version}} 可更新",
+      "updateButton": "更新",
+      "downloading": "正在下載版本 {{version}}（{{percent}}%）...",
+      "downloaded": "正在安裝版本 {{version}}...",
+      "unsupported": "自動更新僅適用於正式打包版本。",
+      "error": "檢查更新失敗：{{message}}"
+    },
+    "advanced": {
+      "title": "進階設定",
+      "storeUrl": "插件商店網址",
+      "storeUrlDesc": "插件商店所使用的索引 JSON 網址。",
+      "save": "儲存",
+      "reset": "重設為預設值",
+      "saved": "已儲存"
+    },
+    "logs": {
+      "title": "紀錄",
+      "openFolder": "開啟紀錄資料夾",
+      "copy": "複製",
+      "copied": "已複製",
+      "empty": "目前還沒有紀錄。"
+    },
+    "about": {
+      "title": "關於",
+      "description": "模組化 Discord 機器人的桌面系統匣管理工具。",
+      "linksPlaceholder": "專案連結與說明文件將會顯示於此。"
+    }
+  }
+}

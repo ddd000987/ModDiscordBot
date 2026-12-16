@@ -1,0 +1,217 @@
+{
+  "app": {
+    "name": "ModDiscordBot",
+    "version": "Version {{version}}"
+  },
+  "nav": {
+    "bot": "Bot",
+    "store": "Store",
+    "plugins": "Plugins",
+    "general": "General"
+  },
+  "status": {
+    "stopped": "Stopped",
+    "connecting": "Connecting...",
+    "online": "Online",
+    "error": "Error"
+  },
+  "tray": {
+    "tooltip": "ModDiscordBot – {{status}}",
+    "updatesAvailable": "{{count}} plugin update(s) available",
+    "openSettings": "Open settings",
+    "connect": "Connect",
+    "disconnect": "Disconnect",
+    "restart": "Restart app",
+    "quit": "Quit"
+  },
+  "notification": {
+    "setupTitle": "ModDiscordBot",
+    "setupBody": "Click here to set up your bot",
+    "crashGuardTitle": "Plugin turned off",
+    "crashGuardBody": "{{name}} was turned off because the bot kept crashing",
+    "appUpdateAvailable": "Version {{version}} is available"
+  },
+  "safeMode": {
+    "banner": "Safe mode: plugins are not loaded",
+    "restartNormally": "Restart normally"
+  },
+  "bot": {
+    "title": "Bot",
+    "subtitle": "Connect your Discord bot and keep it online in the background.",
+    "statusCard": {
+      "label": "Status",
+      "noToken": "Not configured yet. Enter a bot token below to get started.",
+      "loggedInAs": "Signed in as {{tag}}"
+    },
+    "token": {
+      "title": "Bot Token",
+      "label": "Discord Bot Token",
+      "placeholder": "Paste your bot token here",
+      "savedHint": "Saved token ending in {{hint}}",
+      "show": "Show",
+      "hide": "Hide",
+      "saveAndConnect": "Save & connect",
+      "connect": "Connect",
+      "disconnect": "Disconnect",
+      "helpText": "Where do I get a token?",
+      "helpLink": "Open Discord Developer Portal"
+    },
+    "invite": {
+      "button": "Invite the bot to a server",
+      "hintOffline": "Connect the bot first to generate an invite link.",
+      "reinviteHint": "New features need more permissions – invite again"
+    },
+    "errors": {
+      "title": "Connection problem",
+      "TOKEN_MISSING": "No bot token is saved yet. Paste your token above and click Save & connect.",
+      "TOKEN_INVALID": "Discord rejected this token. Check that you copied the full Bot Token (not the Client Secret) from the Developer Portal, or reset it and paste the new one.",
+      "DISALLOWED_INTENTS": "One or more installed plugins require Privileged Gateway Intents that are turned off for this bot.",
+      "DISALLOWED_INTENTS_STEPS": "1. Open the Discord Developer Portal and select your application.\n2. Go to the Bot tab on the left.\n3. Scroll down to Privileged Gateway Intents and turn on the required toggles (Presence, Server Members, and/or Message Content).\n4. Click Save Changes, then try connecting again.",
+      "openPortal": "Open Discord Developer Portal",
+      "NETWORK": "Could not reach Discord. Check your internet connection or firewall settings and try again.",
+      "BOT_CRASHED": "The bot process stopped unexpectedly. You can try starting it again.",
+      "UNKNOWN": "An unexpected error occurred: {{message}}",
+      "retry": "Retry"
+    }
+  },
+  "store": {
+    "title": "Store",
+    "subtitle": "Browse, install, and update plugins for your bot.",
+    "refresh": "Refresh",
+    "refreshing": "Refreshing...",
+    "searchPlaceholder": "Search plugins...",
+    "trustNotice": "Plugins run with the same access as the app. Install only plugins you trust.",
+    "dismiss": "Dismiss",
+    "restartBanner": "Restart to finish",
+    "restartButton": "Restart",
+    "loading": "Loading store catalog...",
+    "empty": "No plugins match your search.",
+    "offlineBanner": "Could not reach the plugin store: {{error}}",
+    "cachedHint": "Showing cached catalog from an earlier refresh.",
+    "retry": "Retry",
+    "author": "by {{author}}",
+    "dependencies": "Dependencies: {{deps}}",
+    "needsPermissions": "Needs permissions:",
+    "install": "Install",
+    "installed": "Installed",
+    "update": "Update to v{{version}}",
+    "remove": "Remove",
+    "requiresNewerApp": "Requires newer app",
+    "requiresNewerAppDetail": "This plugin requires a newer version of ModDiscordBot.",
+    "progress": {
+      "downloading": "Downloading {{id}} ({{percent}}%)...",
+      "verifying": "Verifying {{id}}...",
+      "extracting": "Extracting {{id}}...",
+      "installing": "Installing {{id}}...",
+      "removing": "Removing {{id}}..."
+    },
+    "removeConfirm": {
+      "title": "Remove {{name}}?",
+      "body": "This will uninstall the plugin from your bot. Your saved plugin data in plugin-data/{{id}} will be kept.",
+      "cancel": "Cancel",
+      "confirm": "Remove"
+    },
+    "errors": {
+      "NETWORK": "Network error while downloading the plugin. Check your connection and try again.",
+      "CHECKSUM": "Download verification failed (size or checksum mismatch). Please try again.",
+      "INVALID_PACKAGE": "Invalid plugin package. The archive could not be verified.",
+      "DISK": "Could not write plugin files to disk. Check permissions and free space.",
+      "API_INCOMPATIBLE": "This plugin requires a newer version of ModDiscordBot.",
+      "DEPENDENCY": "Missing or incompatible dependency: {{message}}",
+      "CYCLE": "Circular plugin dependency detected.",
+      "NOT_FOUND": "Plugin was not found in the store.",
+      "IN_USE": "Cannot remove because it is required by: {{dependents}}"
+    }
+  },
+  "permissions": {
+    "ViewChannel": "View channels",
+    "SendMessages": "Send messages",
+    "ReadMessageHistory": "Read message history",
+    "EmbedLinks": "Embed links",
+    "AttachFiles": "Attach files",
+    "ManageChannels": "Manage channels",
+    "ManageRoles": "Manage roles",
+    "ManageThreads": "Manage threads",
+    "CreatePublicThreads": "Create public threads",
+    "CreatePrivateThreads": "Create private threads",
+    "SendMessagesInThreads": "Send messages in threads",
+    "ManageMessages": "Manage messages",
+    "AddReactions": "Add reactions",
+    "UseExternalEmojis": "Use external emojis",
+    "KickMembers": "Kick members",
+    "BanMembers": "Ban members",
+    "ModerateMembers": "Timeout members",
+    "ManageGuild": "Manage server",
+    "ManageNicknames": "Manage nicknames",
+    "Connect": "Connect to voice",
+    "Speak": "Speak in voice",
+    "Administrator": "Administrator",
+    "generic": "{{name}}"
+  },
+  "plugins": {
+    "title": "Plugins",
+    "subtitle": "Manage plugins installed in your data folder.",
+    "restartBanner": "Restart to apply changes",
+    "restartButton": "Restart",
+    "empty": "No plugins yet. Get some from the Store.",
+    "author": "by {{author}}",
+    "toggleLabel": "Enable {{name}}",
+    "states": {
+      "active": "Active",
+      "pending": "Pending",
+      "failed": "Failed",
+      "disabled": "Disabled"
+    }
+  },
+  "general": {
+    "title": "General",
+    "subtitle": "Language, startup behavior, and diagnostic logs.",
+    "language": {
+      "label": "Language",
+      "description": "Applies immediately to this window and the system tray.",
+      "system": "System default",
+      "en": "English",
+      "zh-TW": "繁體中文"
+    },
+    "startup": {
+      "launchAtLogin": "Launch at Windows start-up",
+      "launchAtLoginDesc": "Start ModDiscordBot quietly in the system tray when you sign in.",
+      "autoConnect": "Connect automatically at start",
+      "autoConnectDesc": "Bring the bot online automatically when the app starts if a token is saved.",
+      "checkUpdates": "Check for updates automatically",
+      "checkUpdatesDesc": "Check for app and plugin updates when ModDiscordBot starts."
+    },
+    "updates": {
+      "title": "App updates",
+      "checkButton": "Check for updates",
+      "checking": "Checking for updates...",
+      "upToDate": "You are using the latest version.",
+      "available": "Version {{version}} is available",
+      "updateButton": "Update",
+      "downloading": "Downloading version {{version}} ({{percent}}%)...",
+      "downloaded": "Installing version {{version}}...",
+      "unsupported": "Auto-update is only available in packaged builds.",
+      "error": "Update check failed: {{message}}"
+    },
+    "advanced": {
+      "title": "Advanced",
+      "storeUrl": "Plugin store URL",
+      "storeUrlDesc": "Index JSON URL used by the plugin store.",
+      "save": "Save",
+      "reset": "Reset default",
+      "saved": "Saved"
+    },
+    "logs": {
+      "title": "Logs",
+      "openFolder": "Open logs folder",
+      "copy": "Copy",
+      "copied": "Copied",
+      "empty": "No log entries yet."
+    },
+    "about": {
+      "title": "About",
+      "description": "Desktop tray host for modular Discord bots.",
+      "linksPlaceholder": "Project links and documentation will appear here."
+    }
+  }
+}

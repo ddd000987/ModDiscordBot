@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-16T12:07:16.941Z",
+  "plugins": [
+    {
+      "id": "hello",
+      "version": "0.1.0",
+      "apiVersion": 1,
+      "name": {
+        "en": "Hello",
+        "zh-TW": "哈囉"
+      },
+      "description": {
+        "en": "Sample plugin: replies to /hello.",
+        "zh-TW": "範例插件：回應 /hello 指令。"
+      },
+      "author": "ModDiscordBot",
+      "intents": [
+        "Guilds"
+      ],
+      "permissions": [
+        "SendMessages"
+      ],
+      "size": 1174,
+      "sha256": "cf78948e7e613e25a07f5d59d32be9b2b941f145eb66cef8348a64a139209c35",
+      "url": "https://github.com/ddd000987/ModDiscordBot-plugins/releases/download/store/hello-0.1.0.zip"
+    },
+    {
+      "id": "ticket",
+      "version": "1.0.0",
+      "apiVersion": 1,
+      "name": {
+        "en": "Tickets",
+        "zh-TW": "客服工單"
+      },
+      "description": {
+        "en": "Configurable support ticket system with channel or thread modes, forms, types, transcripts, claiming, and auto-close.",
+        "zh-TW": "可自訂的客服工單系統，支援頻道或討論串模式、表單、工單類型、對話紀錄、認領與自動關閉。"
+      },
+      "author": "ModDiscordBot",
+      "intents": [
+        "Guilds",
+        "GuildMessages"
+      ],
+      "permissions": [
+        "ViewChannel",
+        "SendMessages",
+        "ReadMessageHistory",
+        "EmbedLinks",
+        "AttachFiles",
+        "ManageChannels",
+        "ManageRoles",
+        "ManageThreads",
+        "CreatePrivateThreads",
+        "SendMessagesInThreads"
+      ],
+      "size": 30293,
+      "sha256": "ee79cbd09df5ce2269b59019c0c48a7f4b7818f185ee2951c14ea8cb55e86fa1",
+      "url": "https://github.com/ddd000987/ModDiscordBot-plugins/releases/download/store/ticket-1.0.0.zip"
+    }
+  ]
+}
