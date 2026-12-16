@@ -1,0 +1,31 @@
+appId: io.github.ddd000987.moddiscordbot
+productName: ModDiscordBot
+directories:
+  output: dist
+  buildResources: resources
+files:
+  - out/**/*
+  - package.json
+extraResources:
+  - from: resources
+    to: .
+asar: true
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: resources/icon.ico
+nsis:
+  oneClick: true
+  perMachine: false
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  runAfterFinish: true
+  artifactName: ModDiscordBot-Setup-${version}.exe
+  deleteAppDataOnUninstall: false
+publish:
+  provider: github
+  owner: ddd000987
+  repo: ModDiscordBot
+  releaseType: draft
