@@ -1,0 +1,11 @@
+{
+  "name": "@moddiscordbot/discord",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": {
+    "@moddiscordbot/sdk": "workspace:*",
+    "cordis": "4.0.0-rc.15",
+    "discord.js": "^14.28.1"
+  }
+}
