@@ -33,6 +33,19 @@ jobs:
       - name: Build desktop app
         run: pnpm run desktop:build
 
+      # electron-builder uploads assets in parallel; if no release exists yet,
+      # each upload creates its own draft and the assets end up split. Create
+      # the draft first so every upload finds it.
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = '${{ github.ref_name }}'
+          $exists = gh api "repos/${{ github.repository }}/releases" --jq "[.[] | select(.tag_name == `"$tag`")] | length"
+          if ($exists -eq '0') {
+            gh release create $tag --draft --verify-tag --title "ModDiscordBot $tag" --notes ''
+          }
+
       - name: Package and publish draft release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
