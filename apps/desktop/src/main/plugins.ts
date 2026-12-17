@@ -73,6 +73,7 @@ export function listInstalledPlugins(
         state,
         error,
         configSchema: manifest.configSchema,
+        settingsNote: manifest.settingsNote,
         config: config.invalid ? {} : pluginConfig.config,
       });
     } catch (err) {

@@ -40,6 +40,7 @@ export interface InstalledPlugin {
   error?: string;
   invalidManifest?: boolean;
   configSchema?: ConfigField[];
+  settingsNote?: LocalizedText;
   config: Record<string, unknown>;
 }
 

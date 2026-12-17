@@ -309,5 +309,9 @@ export function validateManifest(raw: unknown, folderName: string): PluginManife
     manifest.configSchema = validateConfigSchema(raw.configSchema);
   }
 
+  if (raw.settingsNote !== undefined) {
+    manifest.settingsNote = validateLocalizedText(raw.settingsNote, 'settingsNote');
+  }
+
   return manifest;
 }

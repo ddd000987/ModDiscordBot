@@ -79,6 +79,12 @@ export interface PluginManifest {
   dependencies?: Record<string, string>;
   /** Optional schema declaring editable fields under `plugins.<id>.config`. */
   configSchema?: ConfigField[];
+  /**
+   * Optional localized note shown at the top of the plugin's settings dialog.
+   * A plugin may declare only a note (no `configSchema`) to explain where its
+   * settings live, e.g. a slash command.
+   */
+  settingsNote?: LocalizedText;
 }
 
 /** Connection state of the bot. */

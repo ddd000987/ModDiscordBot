@@ -111,9 +111,10 @@ export function PluginsPage({
   }, [editingPlugin, saving]);
 
   function openSettings(plugin: InstalledPlugin) {
-    if (!plugin.configSchema || plugin.configSchema.length === 0) return;
+    const schema = plugin.configSchema ?? [];
+    if (schema.length === 0 && !plugin.settingsNote) return;
     setEditingPlugin(plugin);
-    setFormValues(getInitialFormValues(plugin.configSchema, plugin.config));
+    setFormValues(getInitialFormValues(schema, plugin.config));
     setErrors({});
   }
 
@@ -213,8 +214,8 @@ export function PluginsPage({
             const description = pickLocalizedText(plugin.description, language);
             const hasSettings =
               !plugin.invalidManifest &&
-              Array.isArray(plugin.configSchema) &&
-              plugin.configSchema.length > 0;
+              ((Array.isArray(plugin.configSchema) && plugin.configSchema.length > 0) ||
+                Boolean(plugin.settingsNote));
 
             return (
               <article key={plugin.id} className="plugin-card">
@@ -271,7 +272,10 @@ export function PluginsPage({
         </div>
       )}
 
-      {editingPlugin && editingPlugin.configSchema && (
+      {editingPlugin && (() => {
+        const schema = editingPlugin.configSchema ?? [];
+        const hasFields = schema.length > 0;
+        return (
         <div
           className="modal-backdrop"
           role="dialog"
@@ -289,14 +293,21 @@ export function PluginsPage({
               })}
             </h2>
 
+            {editingPlugin.settingsNote && (
+              <p className="settings-note">
+                {pickLocalizedText(editingPlugin.settingsNote, language)}
+              </p>
+            )}
+
             {errors._ && (
               <div className="plugin-error" role="alert">
                 {translateGeneralError(errors._)}
               </div>
             )}
 
+            {hasFields && (
             <div className="config-form">
-              {editingPlugin.configSchema.map((field) => {
+              {schema.map((field) => {
                 const label = pickLocalizedText(field.label, language);
                 const description = field.description
                   ? pickLocalizedText(field.description, language)
@@ -432,7 +443,15 @@ export function PluginsPage({
                 );
               })}
             </div>
+            )}
 
+            {!hasFields ? (
+              <div className="modal-actions">
+                <button type="button" className="btn btn-primary" onClick={closeSettings}>
+                  {t('plugins.settings.close')}
+                </button>
+              </div>
+            ) : (
             <div className="modal-actions modal-actions-split">
               <button
                 type="button"
@@ -456,9 +475,11 @@ export function PluginsPage({
                 </button>
               </div>
             </div>
+            )}
           </form>
         </div>
-      )}
+        );
+      })()}
     </div>
   );
 }

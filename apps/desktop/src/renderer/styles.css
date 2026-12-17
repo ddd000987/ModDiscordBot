@@ -832,6 +832,15 @@ label.setting-row { cursor: pointer; }
   max-height: 85vh;
 }
 
+.settings-note {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  white-space: pre-line;
+  user-select: text;
+}
+
 .config-form {
   display: flex;
   flex-direction: column;

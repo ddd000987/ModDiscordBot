@@ -162,6 +162,20 @@ describe('validateManifest', () => {
     assert.deepEqual(manifest.configSchema, schema);
   });
 
+  it('accepts a settingsNote and rejects an invalid one', () => {
+    const note = { en: 'Use /example settings in Discord.', 'zh-TW': '請在 Discord 使用 /example settings。' };
+    const manifest = validateManifest(validRaw({ settingsNote: note }), 'my-plugin');
+    assert.deepEqual(manifest.settingsNote, note);
+    assert.throws(
+      () => validateManifest(validRaw({ settingsNote: 'plain string' }), 'my-plugin'),
+      /settingsNote/,
+    );
+    assert.throws(
+      () => validateManifest(validRaw({ settingsNote: { 'zh-TW': 'missing en' } }), 'my-plugin'),
+      /settingsNote\.en/,
+    );
+  });
+
   it('rejects invalid configSchema entries', () => {
     assert.throws(
       () => validateManifest(validRaw({ configSchema: 'not-array' }), 'my-plugin'),
