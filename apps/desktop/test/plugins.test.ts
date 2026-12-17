@@ -96,4 +96,28 @@ describe('listInstalledPlugins', () => {
     assert.equal(disabledOne.state, 'disabled');
     assert.equal(disabledOne.enabled, false);
   });
+
+  it('marks plugins as disabled/failed when config.yml is corrupted', () => {
+    const dir = makeTempDir();
+    const pluginsDir = path.join(dir, 'plugins');
+    fs.mkdirSync(path.join(pluginsDir, 'hello'), { recursive: true });
+    fs.writeFileSync(
+      path.join(pluginsDir, 'hello', 'plugin.json'),
+      JSON.stringify({
+        id: 'hello',
+        version: '1.0.0',
+        apiVersion: 1,
+        name: { en: 'Hello' },
+        description: { en: 'Greets users' },
+      }),
+      'utf8',
+    );
+    fs.writeFileSync(path.join(dir, 'config.yml'), 'plugins:\n  hello: [broken\n', 'utf8');
+
+    const list = listInstalledPlugins(dir, []);
+    assert.equal(list.length, 1);
+    assert.equal(list[0].enabled, false);
+    assert.equal(list[0].state, 'failed');
+    assert.match(list[0].error ?? '', /invalid yaml/i);
+  });
 });

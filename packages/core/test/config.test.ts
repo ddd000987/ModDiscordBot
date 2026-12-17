@@ -63,14 +63,50 @@ describe('config', () => {
     });
   });
 
-  it('logs a warning and returns empty config on invalid YAML', () => {
+  it('treats empty file and absent plugins section as valid empty config', () => {
+    const emptyDir = makeTempDir();
+    fs.writeFileSync(path.join(emptyDir, 'config.yml'), '   \n', 'utf8');
+    const emptyCfg = loadConfig(emptyDir);
+    assert.deepEqual(emptyCfg, { plugins: {} });
+    assert.equal(emptyCfg.invalid, undefined);
+
+    const noPluginsDir = makeTempDir();
+    fs.writeFileSync(path.join(noPluginsDir, 'config.yml'), 'otherKey: 123\n', 'utf8');
+    const noPluginsCfg = loadConfig(noPluginsDir);
+    assert.deepEqual(noPluginsCfg, { plugins: {} });
+    assert.equal(noPluginsCfg.invalid, undefined);
+  });
+
+  it('logs a warning and sets invalid on invalid YAML', () => {
     const dir = makeTempDir();
     fs.writeFileSync(path.join(dir, 'config.yml'), 'plugins:\n  bad: [unclosed\n', 'utf8');
 
     const warnings: string[] = [];
     const cfg = loadConfig(dir, (msg) => warnings.push(msg));
-    assert.deepEqual(cfg, { plugins: {} });
+    assert.deepEqual(cfg.plugins, {});
+    assert.equal(typeof cfg.invalid, 'string');
+    assert.match(cfg.invalid ?? '', /invalid yaml/i);
     assert.equal(warnings.length, 1);
     assert.match(warnings[0], /invalid yaml/i);
+  });
+
+  it('sets invalid on non-object root, non-mapping plugins, and non-ENOENT read error', () => {
+    const arrayRootDir = makeTempDir();
+    fs.writeFileSync(path.join(arrayRootDir, 'config.yml'), '- a\n- b\n', 'utf8');
+    const arrayRootCfg = loadConfig(arrayRootDir);
+    assert.deepEqual(arrayRootCfg.plugins, {});
+    assert.match(arrayRootCfg.invalid ?? '', /expected an object at root/i);
+
+    const badPluginsDir = makeTempDir();
+    fs.writeFileSync(path.join(badPluginsDir, 'config.yml'), 'plugins:\n  - a\n  - b\n', 'utf8');
+    const badPluginsCfg = loadConfig(badPluginsDir);
+    assert.deepEqual(badPluginsCfg.plugins, {});
+    assert.match(badPluginsCfg.invalid ?? '', /must be a mapping/i);
+
+    const readErrDir = makeTempDir();
+    fs.mkdirSync(path.join(readErrDir, 'config.yml'));
+    const readErrCfg = loadConfig(readErrDir);
+    assert.deepEqual(readErrCfg.plugins, {});
+    assert.match(readErrCfg.invalid ?? '', /failed to read/i);
   });
 });

@@ -52,6 +52,8 @@ const api: DesktopApi = {
   ) => subscribe('settings:change', listener),
   onNeedsRestartChange: (listener: (needsRestart: boolean) => void) =>
     subscribe('app:needsRestart', listener),
+  onConfigErrorChange: (listener: (error: string | null) => void) =>
+    subscribe('app:configError', listener),
   onNeedsReinviteChange: (listener: (needsReinvite: boolean) => void) =>
     subscribe('bot:needsReinvite', listener),
   onStoreProgress: (listener: (progress: StoreOperationProgress | null) => void) =>

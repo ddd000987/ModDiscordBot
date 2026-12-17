@@ -29,11 +29,16 @@
     "setupBody": "Click here to set up your bot",
     "crashGuardTitle": "Plugin turned off",
     "crashGuardBody": "{{name}} was turned off because the bot kept crashing",
-    "appUpdateAvailable": "Version {{version}} is available"
+    "appUpdateAvailable": "Version {{version}} is available",
+    "configErrorTitle": "Configuration error",
+    "configErrorBody": "config.yml is invalid; plugins were not loaded: {{error}}"
   },
   "safeMode": {
     "banner": "Safe mode: plugins are not loaded",
     "restartNormally": "Restart normally"
+  },
+  "configError": {
+    "banner": "config.yml is invalid (safe mode active): {{error}}"
   },
   "bot": {
     "title": "Bot",

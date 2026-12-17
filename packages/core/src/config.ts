@@ -9,6 +9,8 @@ export interface PluginConfigEntry {
 
 export interface AppConfig {
   plugins: Record<string, PluginConfigEntry>;
+  /** Present when config.yml could not be read or parsed as a valid config. */
+  invalid?: string;
 }
 
 export interface ResolvedPluginConfig {
@@ -21,8 +23,8 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 }
 
 /**
- * Load `<dataDir>/config.yml`. Missing file returns an empty config.
- * Invalid YAML logs a warning and returns an empty config.
+ * Load `<dataDir>/config.yml`. Missing or empty file returns an empty config.
+ * Read/parse/shape errors log a warning and return an empty config with `invalid` set.
  */
 export function loadConfig(dataDir: string, onWarn?: (message: string) => void): AppConfig {
   const filePath = path.join(dataDir, 'config.yml');
@@ -33,18 +35,20 @@ export function loadConfig(dataDir: string, onWarn?: (message: string) => void):
     if ((err as NodeJS.ErrnoException).code === 'ENOENT') {
       return { plugins: {} };
     }
-    const message = err instanceof Error ? err.message : String(err);
-    onWarn?.(`Failed to read ${filePath}: ${message}`);
-    return { plugins: {} };
+    const detail = err instanceof Error ? err.message : String(err);
+    const message = `Failed to read ${filePath}: ${detail}`;
+    onWarn?.(message);
+    return { plugins: {}, invalid: message };
   }
 
   let parsed: unknown;
   try {
     parsed = parse(raw);
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    onWarn?.(`Invalid YAML in ${filePath}: ${message}`);
-    return { plugins: {} };
+    const detail = err instanceof Error ? err.message : String(err);
+    const message = `Invalid YAML in ${filePath}: ${detail}`;
+    onWarn?.(message);
+    return { plugins: {}, invalid: message };
   }
 
   if (parsed === null || parsed === undefined) {
@@ -52,8 +56,9 @@ export function loadConfig(dataDir: string, onWarn?: (message: string) => void):
   }
 
   if (!isPlainObject(parsed)) {
-    onWarn?.(`Invalid config in ${filePath}: expected an object at root`);
-    return { plugins: {} };
+    const message = `Invalid config in ${filePath}: expected an object at root`;
+    onWarn?.(message);
+    return { plugins: {}, invalid: message };
   }
 
   const pluginsRaw = parsed.plugins;
@@ -62,8 +67,9 @@ export function loadConfig(dataDir: string, onWarn?: (message: string) => void):
   }
 
   if (!isPlainObject(pluginsRaw)) {
-    onWarn?.(`Invalid config in ${filePath}: "plugins" must be a mapping`);
-    return { plugins: {} };
+    const message = `Invalid config in ${filePath}: "plugins" must be a mapping`;
+    onWarn?.(message);
+    return { plugins: {}, invalid: message };
   }
 
   const plugins: Record<string, PluginConfigEntry> = {};

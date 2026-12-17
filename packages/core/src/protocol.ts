@@ -26,7 +26,7 @@ export interface PluginInfo {
 
 export type BotMessage =
   /** Sent once all plugins are loaded and the bot can accept `start`. */
-  | { type: 'ready'; plugins: PluginInfo[] }
+  | { type: 'ready'; plugins: PluginInfo[]; configError?: string }
   | { type: 'state'; state: BotState }
   | { type: 'plugins'; plugins: PluginInfo[] }
   | { type: 'invite'; url: string | null }

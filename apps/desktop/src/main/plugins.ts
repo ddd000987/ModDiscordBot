@@ -54,7 +54,11 @@ export function listInstalledPlugins(
       const manifest = validateManifest(parsed, folderName);
 
       const pluginConfig = getPluginConfig(config, manifest.id);
-      const state = runtime?.state ?? (pluginConfig.enabled ? 'pending' : 'disabled');
+      const enabled = config.invalid ? false : pluginConfig.enabled;
+      const state = config.invalid
+        ? 'failed'
+        : (runtime?.state ?? (enabled ? 'pending' : 'disabled'));
+      const error = config.invalid ?? runtime?.error;
 
       results.push({
         id: manifest.id,
@@ -65,9 +69,9 @@ export function listInstalledPlugins(
         intents: manifest.intents,
         permissions: manifest.permissions,
         dependencies: manifest.dependencies,
-        enabled: pluginConfig.enabled,
+        enabled,
         state,
-        error: runtime?.error,
+        error,
       });
     } catch (err) {
       const reason = err instanceof Error ? err.message : String(err);
@@ -76,7 +80,7 @@ export function listInstalledPlugins(
         version: runtime?.version ?? '',
         name: { en: folderName },
         description: { en: '' },
-        enabled: resolvedConfig.enabled,
+        enabled: config.invalid ? false : resolvedConfig.enabled,
         state: 'failed',
         error: runtime?.error ?? reason,
         invalidManifest: true,

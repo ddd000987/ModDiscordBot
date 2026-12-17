@@ -129,6 +129,7 @@ export interface InitialAppData {
   apiVersion: number;
   needsRestart: boolean;
   safeMode: boolean;
+  configError: string | null;
   needsReinvite: boolean;
   pluginUpdatesCount: number;
   appUpdate: AppUpdateStatus;
@@ -168,6 +169,7 @@ export interface DesktopApi {
     listener: (payload: { settings: AppSettings; resolvedLanguage: string }) => void,
   ): () => void;
   onNeedsRestartChange(listener: (needsRestart: boolean) => void): () => void;
+  onConfigErrorChange(listener: (error: string | null) => void): () => void;
   onNeedsReinviteChange(listener: (needsReinvite: boolean) => void): () => void;
   onStoreProgress(listener: (progress: StoreOperationProgress | null) => void): () => void;
   onPluginUpdatesChange(listener: (count: number) => void): () => void;

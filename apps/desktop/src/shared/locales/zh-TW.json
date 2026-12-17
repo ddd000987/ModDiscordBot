@@ -29,11 +29,16 @@
     "setupBody": "點此設定你的機器人",
     "crashGuardTitle": "已自動停用插件",
     "crashGuardBody": "因為機器人持續崩潰，已自動關閉 {{name}}",
-    "appUpdateAvailable": "有新版本 {{version}} 可更新"
+    "appUpdateAvailable": "有新版本 {{version}} 可更新",
+    "configErrorTitle": "設定檔錯誤",
+    "configErrorBody": "config.yml 格式無效，已停止載入所有插件：{{error}}"
   },
   "safeMode": {
     "banner": "安全模式：目前不會載入任何插件",
     "restartNormally": "以一般模式重新啟動"
+  },
+  "configError": {
+    "banner": "config.yml 無效（已進入安全模式）：{{error}}"
   },
   "bot": {
     "title": "機器人",

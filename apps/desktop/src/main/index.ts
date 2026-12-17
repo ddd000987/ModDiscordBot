@@ -90,6 +90,7 @@ let botManager: BotProcessManager | null = null;
 let isQuitting = false;
 let needsRestart = false;
 let pluginUpdatesCount = 0;
+let configError: string | null = null;
 
 function broadcast(channel: string, payload: unknown): void {
   if (mainWindow && !mainWindow.isDestroyed()) {
@@ -336,7 +337,16 @@ app.whenReady().then(() => {
     onLog: (entry) => {
       broadcast('bot:log', entry);
     },
-    onReady: (plugins) => {
+    onReady: (plugins, err) => {
+      configError = err ?? null;
+      broadcast('app:configError', configError);
+      if (configError && !IS_SMOKE) {
+        showNotification(
+          translate(resolvedLanguage, 'notification.configErrorTitle'),
+          translate(resolvedLanguage, 'notification.configErrorBody', { error: configError }),
+          () => showMainWindow(),
+        );
+      }
       if (IS_SMOKE) {
         process.stdout.write(`smoke: bot ready (${plugins.length} plugins, safeMode=${SAFE_MODE})\n`);
         for (const p of plugins) {
@@ -437,6 +447,7 @@ app.whenReady().then(() => {
       apiVersion: API_VERSION,
       needsRestart,
       safeMode: SAFE_MODE,
+      configError,
       needsReinvite,
       pluginUpdatesCount,
       appUpdate: updater.getStatus(),

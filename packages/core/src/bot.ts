@@ -27,19 +27,25 @@ async function main(): Promise<void> {
   });
 
   const config = loadConfig(paths.data, (msg) => logger.warn('config', msg));
+  const envSafeMode = process.env.MODDISCORDBOT_SAFE_MODE === '1';
+  const safeMode = envSafeMode || Boolean(config.invalid);
 
   const root = new Context();
   attachCordisLogger(root, logger);
   root.provide('paths', paths);
 
-  if (process.env.MODDISCORDBOT_SAFE_MODE === '1') {
+  if (config.invalid) {
+    logger.error('config', `Invalid config.yml; forcing safe mode: ${config.invalid}`);
+  } else if (envSafeMode) {
     logger.info('core', 'Safe mode enabled; plugins will not be loaded.');
   }
 
-  const loader = new PluginLoader(root, paths.plugins, config, logger);
+  const loader = new PluginLoader(root, paths.plugins, config, logger, { safeMode });
   loader.scan();
 
-  const discordFiber = root.use(discord, { intents: loader.intents() });
+  const discordFiber = root.use(discord, {
+    intents: loader.intents(),
+  });
   await discordFiber;
   const discordService = root.discord as DiscordInternal;
 
@@ -96,7 +102,11 @@ async function main(): Promise<void> {
     void shutdown();
   });
 
-  channel.send({ type: 'ready', plugins });
+  channel.send({
+    type: 'ready',
+    plugins,
+    ...(config.invalid ? { configError: config.invalid } : {}),
+  });
 }
 
 await main();

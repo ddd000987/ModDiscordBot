@@ -42,6 +42,7 @@ export function App() {
   const [apiVersion, setApiVersion] = useState(1);
   const [needsRestart, setNeedsRestart] = useState(false);
   const [safeMode, setSafeMode] = useState(false);
+  const [configError, setConfigError] = useState<string | null>(null);
   const [needsReinvite, setNeedsReinvite] = useState(false);
   const [pluginUpdatesCount, setPluginUpdatesCount] = useState(0);
   const [storeProgress, setStoreProgress] = useState<StoreOperationProgress | null>(null);
@@ -63,6 +64,7 @@ export function App() {
       setApiVersion(data.apiVersion);
       setNeedsRestart(data.needsRestart);
       setSafeMode(data.safeMode);
+      setConfigError(data.configError);
       setNeedsReinvite(data.needsReinvite);
       setPluginUpdatesCount(data.pluginUpdatesCount);
       setAppUpdate(data.appUpdate);
@@ -86,6 +88,7 @@ export function App() {
       void i18n.changeLanguage(payload.resolvedLanguage);
     });
     const unsubRestart = window.api.onNeedsRestartChange((next) => setNeedsRestart(next));
+    const unsubConfigError = window.api.onConfigErrorChange((next) => setConfigError(next));
     const unsubReinvite = window.api.onNeedsReinviteChange((next) => setNeedsReinvite(next));
     const unsubProgress = window.api.onStoreProgress((next) => setStoreProgress(next));
     const unsubUpdates = window.api.onPluginUpdatesChange((count) => setPluginUpdatesCount(count));
@@ -99,6 +102,7 @@ export function App() {
       unsubLog();
       unsubSettings();
       unsubRestart();
+      unsubConfigError();
       unsubReinvite();
       unsubProgress();
       unsubUpdates();
@@ -165,6 +169,12 @@ export function App() {
             >
               {t('safeMode.restartNormally')}
             </button>
+          </div>
+        )}
+
+        {configError && (
+          <div className="global-banner banner-safe" role="alert">
+            <span>{t('configError.banner', { error: configError })}</span>
           </div>
         )}
 

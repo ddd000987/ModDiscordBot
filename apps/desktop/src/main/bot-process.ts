@@ -17,7 +17,7 @@ export interface BotProcessOptions {
   onStateChange: (state: DesktopBotState) => void;
   onPluginsChange: (plugins: PluginInfo[]) => void;
   onLog: (entry: LogEntry) => void;
-  onReady?: (plugins: PluginInfo[]) => void;
+  onReady?: (plugins: PluginInfo[], configError?: string) => void;
   onHealthy?: () => void;
   /**
    * Called on unexpected exit. Return `true` if the host handled the crash
@@ -32,6 +32,7 @@ export class BotProcessManager {
   private proc: UtilityProcess | null = null;
   private state: DesktopBotState = { status: 'stopped' };
   private plugins: PluginInfo[] = [];
+  private configError: string | null = null;
   private logs: LogEntry[] = [];
   private ready = false;
   private stopping = false;
@@ -50,6 +51,10 @@ export class BotProcessManager {
 
   getPlugins(): PluginInfo[] {
     return this.plugins;
+  }
+
+  getConfigError(): string | null {
+    return this.configError;
   }
 
   getLogs(): LogEntry[] {
@@ -198,6 +203,7 @@ export class BotProcessManager {
     this.clearRestartTimer();
     this.clearHealthyTimer();
     this.ready = false;
+    this.configError = null;
     this.setState({ status: 'stopped' });
 
     const env: NodeJS.ProcessEnv = {
@@ -287,10 +293,11 @@ export class BotProcessManager {
       case 'ready': {
         this.ready = true;
         this.plugins = msg.plugins;
+        this.configError = msg.configError ?? null;
         this.options.onPluginsChange(this.plugins);
-        this.options.onReady?.(this.plugins);
+        this.options.onReady?.(this.plugins, msg.configError);
 
-        if (!this.options.safeMode && this.options.onHealthy) {
+        if (!this.options.safeMode && !this.configError && this.options.onHealthy) {
           this.clearHealthyTimer();
           const uptimeMs = this.options.healthyUptimeMs ?? HEALTHY_UPTIME_MS;
           this.healthyTimer = setTimeout(() => {
