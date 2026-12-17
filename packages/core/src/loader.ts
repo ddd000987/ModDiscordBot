@@ -318,7 +318,24 @@ export class PluginLoader {
   /** Import and activate every scanned plugin in topological order. */
   async loadAll(): Promise<PluginInfo[]> {
     for (const plugin of this.loadOrder) {
-      const { id, version, main = 'index.js' } = plugin.manifest;
+      const { id, version, main = 'index.js', dependencies } = plugin.manifest;
+
+      if (dependencies) {
+        let failedDep: string | null = null;
+        for (const depId of Object.keys(dependencies)) {
+          if (this.records.get(depId)?.state !== 'active') {
+            failedDep = depId;
+            break;
+          }
+        }
+        if (failedDep !== null) {
+          const error = `dependency failed: ${failedDep}`;
+          this.records.set(id, { id, version, state: 'failed', error });
+          this.logger?.warn('loader', `Plugin "${id}" cannot load: ${error}`);
+          continue;
+        }
+      }
+
       const entryPath = path.join(plugin.dir, main);
 
       let mod: Record<string, unknown>;

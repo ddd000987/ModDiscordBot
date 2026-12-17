@@ -245,6 +245,73 @@ describe('PluginLoader', () => {
     assert.equal(disposed, true);
   });
 
+  it('marks dependent plugins as failed and skips importing them when a dependency fails to load', async () => {
+    const pluginsDir = makeTempPluginsDir();
+    const ctx = new Context();
+    const warnings: string[] = [];
+    const logger = {
+      log() {},
+      debug() {},
+      info() {},
+      warn(_scope: string, message: string) {
+        warnings.push(message);
+      },
+      error() {},
+      close() {},
+    };
+
+    writePlugin(
+      pluginsDir,
+      'base-throws',
+      { version: '1.0.0' },
+      `export default {
+        name: 'base-throws',
+        apply() {
+          throw new Error('base boom');
+        },
+      };`,
+    );
+
+    writePlugin(
+      pluginsDir,
+      'addon-of-throws',
+      { version: '1.0.0', dependencies: { 'base-throws': '^1.0.0' } },
+      `throw new Error('addon-of-throws must not be imported');`,
+    );
+
+    writePlugin(
+      pluginsDir,
+      'base-bad-export',
+      { version: '1.0.0' },
+      `export default { invalid: true };`,
+    );
+
+    writePlugin(
+      pluginsDir,
+      'addon-of-bad-export',
+      { version: '1.0.0', dependencies: { 'base-bad-export': '*' } },
+      `throw new Error('addon-of-bad-export must not be imported');`,
+    );
+
+    const loader = new PluginLoader(ctx, pluginsDir, { plugins: {} }, logger);
+    loader.scan();
+    const list = await loader.loadAll();
+
+    const byId = new Map(list.map((p) => [p.id, p]));
+    assert.equal(byId.get('base-throws')?.state, 'failed');
+    assert.equal(byId.get('addon-of-throws')?.state, 'failed');
+    assert.equal(byId.get('addon-of-throws')?.error, 'dependency failed: base-throws');
+
+    assert.equal(byId.get('base-bad-export')?.state, 'failed');
+    assert.equal(byId.get('addon-of-bad-export')?.state, 'failed');
+    assert.equal(byId.get('addon-of-bad-export')?.error, 'dependency failed: base-bad-export');
+
+    assert.ok(warnings.some((w) => w.includes('dependency failed: base-throws')));
+    assert.ok(warnings.some((w) => w.includes('dependency failed: base-bad-export')));
+
+    await loader.unloadAll();
+  });
+
   it('skips importing all plugins in safe mode and lists them as disabled', async () => {
     const pluginsDir = makeTempPluginsDir();
     const ctx = new Context();
