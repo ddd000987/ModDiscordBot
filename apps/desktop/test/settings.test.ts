@@ -3,7 +3,13 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, it } from 'node:test';
-import { DEFAULT_SETTINGS, loadSettings, saveSettings, updateSettings } from '../src/main/settings.ts';
+import {
+  DEFAULT_SETTINGS,
+  DEFAULT_STORE_URL,
+  loadSettings,
+  saveSettings,
+  updateSettings,
+} from '../src/main/settings.ts';
 
 const tempDirs: string[] = [];
 
@@ -56,5 +62,20 @@ describe('settings', () => {
       storeTrustNoticeDismissed: true,
     });
     assert.deepEqual(loadSettings(dir), updated);
+  });
+
+  it('maps the legacy release-hosted store URL to the current default', () => {
+    const dir = makeTempDir();
+    const legacy =
+      'https://github.com/ddd000987/ModDiscordBot-plugins/releases/download/store/index.json';
+    saveSettings(dir, { ...DEFAULT_SETTINGS, storeUrl: legacy });
+    assert.equal(loadSettings(dir).storeUrl, DEFAULT_STORE_URL);
+    assert.notEqual(DEFAULT_STORE_URL, legacy);
+
+    assert.equal(updateSettings(dir, { storeUrl: legacy }).storeUrl, DEFAULT_STORE_URL);
+
+    const custom = 'https://example.com/my-store/index.json';
+    assert.equal(updateSettings(dir, { storeUrl: custom }).storeUrl, custom);
+    assert.equal(loadSettings(dir).storeUrl, custom);
   });
 });

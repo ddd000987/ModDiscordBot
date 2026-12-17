@@ -1,10 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { AppSettings } from '../shared/types.ts';
+import { DEFAULT_STORE_URL, LEGACY_STORE_URLS } from '../shared/store-url.ts';
 
 export const SETTINGS_FILE = 'app-settings.json';
-export const DEFAULT_STORE_URL =
-  'https://github.com/ddd000987/ModDiscordBot-plugins/releases/download/store/index.json';
+export { DEFAULT_STORE_URL };
 
 export const DEFAULT_SETTINGS: AppSettings = {
   language: 'system',
@@ -22,7 +22,7 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 function normalizeStoreUrl(value: unknown, fallback: string): string {
   if (typeof value !== 'string') return fallback;
   const trimmed = value.trim();
-  if (trimmed.length === 0) return DEFAULT_STORE_URL;
+  if (trimmed.length === 0 || LEGACY_STORE_URLS.includes(trimmed)) return DEFAULT_STORE_URL;
   return trimmed;
 }
 

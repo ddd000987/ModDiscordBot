@@ -9,6 +9,7 @@ import type {
   StoreOperationProgress,
   TokenStatus,
 } from '../shared/types.ts';
+import { DEFAULT_STORE_URL } from '../shared/store-url.ts';
 import i18n from './i18n.ts';
 import { BotPage } from './pages/Bot.tsx';
 import { GeneralPage } from './pages/General.tsx';
@@ -18,8 +19,6 @@ import { StorePage } from './pages/Store.tsx';
 type NavTab = 'bot' | 'store' | 'plugins' | 'general';
 
 const MAX_RENDERER_LOGS = 500;
-const DEFAULT_STORE_URL =
-  'https://github.com/ddd000987/ModDiscordBot-plugins/releases/download/store/index.json';
 
 export function App() {
   const { t } = useTranslation();

@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AppSettings, AppUpdateStatus, LogEntry } from '../../shared/types.ts';
+import { DEFAULT_STORE_URL } from '../../shared/store-url.ts';
 
-const DEFAULT_STORE_URL =
-  'https://github.com/ddd000987/ModDiscordBot-plugins/releases/download/store/index.json';
 
 interface GeneralPageProps {
   settings: AppSettings;
