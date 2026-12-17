@@ -13,7 +13,9 @@ ModDiscordBot is a lightweight Windows desktop app that lets you run your own mo
 - **Windows tray app** — Runs quietly in your system tray with live connection status, quick connect/disconnect, and optional launch at Windows sign-in.
 - **One-click Plugin Store** — Browse, install, update, and toggle community plugins without touching config files or terminals.
 - **Tickets plugin** — Full-featured support ticket system available in the store: channel or private thread modes, custom intake forms, multiple ticket types, HTML/text transcripts, staff claiming, and auto-close.
+- **Per-plugin settings** — Configure plugins that provide settings right from the app, no YAML editing needed.
 - **Bilingual UI** — Built-in English and Traditional Chinese (繁體中文) interface that follows your system language or can be switched anytime.
+- **Light and dark themes** — Pick Light, Dark, or follow your system from the sidebar.
 
 ## Download & Install
 
@@ -34,12 +36,12 @@ ModDiscordBot is a lightweight Windows desktop app that lets you run your own mo
 4. **Connect in ModDiscordBot**
    - Open ModDiscordBot from the system tray, go to the **Bot** tab, paste your token, and click **Save & Connect**. Your token is encrypted locally using Windows DPAPI.
 5. **Invite the bot to your server**
-   - Once the bot is online, click the **Invite Bot** button in ModDiscordBot to open Discord's authorization link and choose your server.
+   - Once the bot is online, click the **Invite to server** button in ModDiscordBot to open Discord's authorization link and choose your server.
 
 ## Store & Plugins
 
 - Open the **Store** tab to browse available plugins from the official [ModDiscordBot-plugins](https://github.com/ddd000987/ModDiscordBot-plugins) repository and install or update them in one click.
-- Open the **Plugins** tab to enable, disable, or uninstall installed plugins.
+- Open the **My plugins** tab to enable, disable, configure, or uninstall installed plugins.
 - Restart the app when prompted so plugin changes take effect cleanly.
 
 ## Updating
@@ -54,7 +56,7 @@ If a misbehaving plugin prevents the bot from starting properly, launch ModDisco
 "$env:LOCALAPPDATA\Programs\ModDiscordBot\ModDiscordBot.exe" --safe-mode
 ```
 
-In safe mode, no user plugins are loaded so you can disable or remove the problematic plugin from the **Plugins** tab and restart normally.
+In safe mode, no user plugins are loaded so you can disable or remove the problematic plugin from the **My plugins** tab and restart normally.
 
 ## Where Your Data Lives
 
