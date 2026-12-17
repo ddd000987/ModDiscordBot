@@ -4,7 +4,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, it } from 'node:test';
 import { loadConfig } from '@moddiscordbot/core';
-import { setPluginEnabledInConfig } from '../src/main/config-editor.ts';
+import {
+  removePluginFromConfig,
+  setPluginEnabledInConfig,
+} from '../src/main/config-editor.ts';
 
 const tempDirs: string[] = [];
 
@@ -59,5 +62,38 @@ describe('config-editor', () => {
 
     const parsed = loadConfig(dir);
     assert.equal(parsed.plugins.welcome?.enabled, false);
+    const files = fs.readdirSync(dir);
+    assert.deepEqual(files, ['config.yml']);
+  });
+
+  it('allows editing an empty config.yml', () => {
+    const dir = makeTempDir();
+    fs.writeFileSync(path.join(dir, 'config.yml'), '   \n', 'utf8');
+
+    setPluginEnabledInConfig(dir, 'welcome', false);
+    assert.equal(loadConfig(dir).plugins.welcome?.enabled, false);
+
+    removePluginFromConfig(dir, 'welcome');
+    assert.equal(loadConfig(dir).plugins.welcome, undefined);
+  });
+
+  it('throws and preserves file when config.yml has invalid YAML or non-map root', () => {
+    const badYamlDir = makeTempDir();
+    const badYaml = 'plugins:\n  hello: [unclosed\n';
+    const badYamlPath = path.join(badYamlDir, 'config.yml');
+    fs.writeFileSync(badYamlPath, badYaml, 'utf8');
+
+    assert.throws(() => setPluginEnabledInConfig(badYamlDir, 'hello', true), /invalid yaml/i);
+    assert.throws(() => removePluginFromConfig(badYamlDir, 'hello'), /invalid yaml/i);
+    assert.equal(fs.readFileSync(badYamlPath, 'utf8'), badYaml);
+
+    const seqRootDir = makeTempDir();
+    const seqRoot = '- item1\n- item2\n';
+    const seqRootPath = path.join(seqRootDir, 'config.yml');
+    fs.writeFileSync(seqRootPath, seqRoot, 'utf8');
+
+    assert.throws(() => setPluginEnabledInConfig(seqRootDir, 'hello', true), /mapping/i);
+    assert.throws(() => removePluginFromConfig(seqRootDir, 'hello'), /mapping/i);
+    assert.equal(fs.readFileSync(seqRootPath, 'utf8'), seqRoot);
   });
 });
