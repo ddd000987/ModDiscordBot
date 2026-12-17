@@ -21,6 +21,43 @@ export const API_VERSION = 1;
 /** Localized text: language tag -> text. `en` is required. */
 export type LocalizedText = { en: string } & Record<string, string>;
 
+/** Supported field types for a plugin's config schema (`'text'` is a multi-line string). */
+export type ConfigFieldType = 'string' | 'text' | 'number' | 'boolean' | 'select';
+
+/** A selectable option for a `'select'` config field. */
+export interface ConfigSelectOption {
+  /** Stored value for this option. */
+  value: string;
+  /** Localized label shown to the user. */
+  label: LocalizedText;
+}
+
+/** Definition of a single configurable field in a plugin manifest. */
+export interface ConfigField {
+  /** Key under `plugins.<id>.config`. Matches `/^[A-Za-z_][A-Za-z0-9_]*$/`, unique in the schema. */
+  key: string;
+  /** Field value type (`'text'` is a multi-line string). */
+  type: ConfigFieldType;
+  /** Localized field label. */
+  label: LocalizedText;
+  /** Optional localized description shown as helper text. */
+  description?: LocalizedText;
+  /** Optional localized placeholder (`'string'`, `'text'`, or `'number'` only). */
+  placeholder?: LocalizedText;
+  /** Default value when unset; must match `type` (for `'select'`, one of `options` values). */
+  default?: string | number | boolean;
+  /** Disallow empty values (`'string'`, `'text'`, `'number'`, or `'select'` only). */
+  required?: boolean;
+  /** Minimum allowed value (`'number'` only). */
+  min?: number;
+  /** Maximum allowed value (`'number'` only). */
+  max?: number;
+  /** Require an integer value (`'number'` only). */
+  integer?: boolean;
+  /** Allowed options (`'select'` only; required, non-empty, unique `value` entries). */
+  options?: ConfigSelectOption[];
+}
+
 /** Contents of a plugin's `plugin.json`. */
 export interface PluginManifest {
   /** Lower-case id, `[a-z0-9-]+`. Also the folder name. */
@@ -40,6 +77,8 @@ export interface PluginManifest {
   permissions?: string[];
   /** Other plugins this one needs: id -> semver range. */
   dependencies?: Record<string, string>;
+  /** Optional schema declaring editable fields under `plugins.<id>.config`. */
+  configSchema?: ConfigField[];
 }
 
 /** Connection state of the bot. */

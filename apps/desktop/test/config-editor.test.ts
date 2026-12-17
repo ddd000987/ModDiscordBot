@@ -6,6 +6,7 @@ import { afterEach, describe, it } from 'node:test';
 import { loadConfig } from '@moddiscordbot/core';
 import {
   removePluginFromConfig,
+  setPluginConfigInConfig,
   setPluginEnabledInConfig,
 } from '../src/main/config-editor.ts';
 
@@ -95,5 +96,40 @@ describe('config-editor', () => {
     assert.throws(() => setPluginEnabledInConfig(seqRootDir, 'hello', true), /mapping/i);
     assert.throws(() => removePluginFromConfig(seqRootDir, 'hello'), /mapping/i);
     assert.equal(fs.readFileSync(seqRootPath, 'utf8'), seqRoot);
+  });
+
+  it('sets and deletes plugin config keys while preserving comments, enabled, and untouched keys', () => {
+    const dir = makeTempDir();
+    const initialYaml = [
+      '# Top comment',
+      'plugins:',
+      '  # Hello plugin',
+      '  hello:',
+      '    enabled: false',
+      '    config:',
+      '      greeting: "hi"',
+      '      ephemeral: true',
+      '      untouched: "keep-me"',
+      '',
+    ].join('\n');
+    fs.writeFileSync(path.join(dir, 'config.yml'), initialYaml, 'utf8');
+
+    setPluginConfigInConfig(dir, 'hello', {
+      greeting: 'Hey',
+      ephemeral: null,
+      count: 3,
+    });
+
+    const updated = fs.readFileSync(path.join(dir, 'config.yml'), 'utf8');
+    assert.match(updated, /# Top comment/);
+    assert.match(updated, /# Hello plugin/);
+
+    const parsed = loadConfig(dir);
+    assert.equal(parsed.plugins.hello?.enabled, false);
+    assert.deepEqual(parsed.plugins.hello?.config, {
+      greeting: 'Hey',
+      untouched: 'keep-me',
+      count: 3,
+    });
   });
 });

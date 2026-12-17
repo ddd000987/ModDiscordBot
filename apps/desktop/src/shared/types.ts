@@ -1,5 +1,5 @@
 import type { PluginState } from '@moddiscordbot/core/protocol';
-import type { BotErrorCode, BotStatus, LocalizedText } from '@moddiscordbot/sdk';
+import type { BotErrorCode, BotStatus, ConfigField, LocalizedText } from '@moddiscordbot/sdk';
 
 export type DesktopBotErrorCode = BotErrorCode | 'BOT_CRASHED';
 
@@ -39,7 +39,13 @@ export interface InstalledPlugin {
   state: PluginState;
   error?: string;
   invalidManifest?: boolean;
+  configSchema?: ConfigField[];
+  config: Record<string, unknown>;
 }
+
+export type PluginConfigResult =
+  | { ok: true; plugins: InstalledPlugin[]; needsRestart: boolean }
+  | { ok: false; errors: Record<string, string> };
 
 export interface LogEntry {
   timestamp: string;
@@ -148,6 +154,7 @@ export interface DesktopApi {
     plugins: InstalledPlugin[];
     needsRestart: boolean;
   }>;
+  setPluginConfig(pluginId: string, values: Record<string, unknown>): Promise<PluginConfigResult>;
   updateSettings(patch: Partial<AppSettings>): Promise<{
     settings: AppSettings;
     resolvedLanguage: string;

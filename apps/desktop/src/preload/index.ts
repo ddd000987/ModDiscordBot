@@ -31,6 +31,8 @@ const api: DesktopApi = {
   openLogsFolder: () => ipcRenderer.invoke('app:openLogsFolder'),
   setPluginEnabled: (pluginId: string, enabled: boolean) =>
     ipcRenderer.invoke('plugins:setEnabled', pluginId, enabled),
+  setPluginConfig: (pluginId: string, values: Record<string, unknown>) =>
+    ipcRenderer.invoke('plugins:setConfig', pluginId, values),
   updateSettings: (patch: Partial<AppSettings>) => ipcRenderer.invoke('settings:update', patch),
   restartApp: (options?: { normalMode?: boolean }) => ipcRenderer.invoke('app:restart', options),
 

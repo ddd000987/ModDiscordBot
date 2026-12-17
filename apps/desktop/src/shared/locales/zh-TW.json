@@ -166,6 +166,25 @@
       "pending": "等待中",
       "failed": "載入失敗",
       "disabled": "已停用"
+    },
+    "settings": {
+      "button": "設定",
+      "title": "{{name}} 設定",
+      "save": "儲存",
+      "cancel": "取消",
+      "reset": "重設為預設值",
+      "unsetOption": "— 未設定 —",
+      "errors": {
+        "required": "此欄位為必填。",
+        "type": "數值格式不正確。",
+        "min": "不得小於 {{min}}。",
+        "max": "不得大於 {{max}}。",
+        "integer": "必須為整數。",
+        "option": "請選擇有效的選項。",
+        "unknown": "未知的設定項目。",
+        "not_found": "無法讀取此插件的設定。",
+        "generic": "無法儲存設定：{{message}}"
+      }
     }
   },
   "general": {

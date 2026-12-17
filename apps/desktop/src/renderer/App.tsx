@@ -6,6 +6,7 @@ import type {
   DesktopBotState,
   InstalledPlugin,
   LogEntry,
+  PluginConfigResult,
   StoreOperationProgress,
   TokenStatus,
 } from '../shared/types.ts';
@@ -120,6 +121,18 @@ export function App() {
     setNeedsRestart(result.needsRestart);
   }
 
+  async function handleSavePluginConfig(
+    pluginId: string,
+    values: Record<string, unknown>,
+  ): Promise<PluginConfigResult> {
+    const result = await window.api.setPluginConfig(pluginId, values);
+    if (result.ok) {
+      setPlugins(result.plugins);
+      setNeedsRestart(result.needsRestart);
+    }
+    return result;
+  }
+
   async function handleUpdateSettings(patch: Partial<AppSettings>) {
     const result = await window.api.updateSettings(patch);
     setSettings(result.settings);
@@ -212,6 +225,7 @@ export function App() {
             language={resolvedLanguage}
             needsRestart={needsRestart}
             onTogglePlugin={handleTogglePlugin}
+            onSavePluginConfig={handleSavePluginConfig}
             onRestart={() => window.api.restartApp()}
           />
         )}

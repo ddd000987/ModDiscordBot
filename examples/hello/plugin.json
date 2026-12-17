@@ -10,5 +10,27 @@
   },
   "author": "ModDiscordBot",
   "intents": ["Guilds"],
-  "permissions": ["SendMessages"]
+  "permissions": ["SendMessages"],
+  "configSchema": [
+    {
+      "key": "greeting",
+      "type": "string",
+      "label": { "en": "Greeting", "zh-TW": "問候語" },
+      "description": {
+        "en": "Word used before the user's name.",
+        "zh-TW": "顯示在使用者名稱前的問候語。"
+      },
+      "default": "Hello"
+    },
+    {
+      "key": "ephemeral",
+      "type": "boolean",
+      "label": { "en": "Private reply", "zh-TW": "僅限本人可見" },
+      "description": {
+        "en": "Only show the reply to the user who ran /hello.",
+        "zh-TW": "只有執行 /hello 的使用者看得到回覆。"
+      },
+      "default": false
+    }
+  ]
 }

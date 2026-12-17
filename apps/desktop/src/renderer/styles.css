@@ -690,3 +690,52 @@ body,
   flex-direction: column;
   gap: 10px;
 }
+
+.plugin-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.modal-card-form {
+  max-width: 480px;
+  max-height: 85vh;
+}
+
+.config-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.config-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.config-field .field-label {
+  margin-bottom: 0;
+}
+
+.config-textarea {
+  resize: vertical;
+  min-height: 76px;
+}
+
+.config-select {
+  width: 100%;
+}
+
+.modal-actions-split {
+  justify-content: space-between;
+  align-items: center;
+}
+
+.modal-actions-group {
+  display: flex;
+  gap: 8px;
+}

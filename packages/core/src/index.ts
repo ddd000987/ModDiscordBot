@@ -13,6 +13,7 @@ export { PluginLoader, satisfiesVersion } from './loader.ts';
 export { attachCordisLogger, createLogger, type AppLogger, type LogLevel } from './logger.ts';
 export { validateManifest } from './manifest.ts';
 export { resolvePaths, type AppPaths } from './paths.ts';
+export { applyConfigDefaults, validateConfigValues } from './plugin-config.ts';
 export { installSharedModules } from './shared-modules.ts';
 
 /** Absolute path to the bot process entry script (`packages/core/src/bot.ts`). */

@@ -166,6 +166,25 @@
       "pending": "Pending",
       "failed": "Failed",
       "disabled": "Disabled"
+    },
+    "settings": {
+      "button": "Settings",
+      "title": "{{name}} Settings",
+      "save": "Save",
+      "cancel": "Cancel",
+      "reset": "Reset to defaults",
+      "unsetOption": "— Not set —",
+      "errors": {
+        "required": "This field is required.",
+        "type": "Invalid value.",
+        "min": "Must be at least {{min}}.",
+        "max": "Must be at most {{max}}.",
+        "integer": "Must be a whole number.",
+        "option": "Please select a valid option.",
+        "unknown": "Unknown setting.",
+        "not_found": "Plugin settings are not available.",
+        "generic": "Could not save settings: {{message}}"
+      }
     }
   },
   "general": {

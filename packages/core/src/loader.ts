@@ -5,6 +5,7 @@ import type { Context, Fiber, PluginDefinition, PluginManifest } from '@moddisco
 import { getPluginConfig, type AppConfig } from './config.ts';
 import type { AppLogger } from './logger.ts';
 import { validateManifest } from './manifest.ts';
+import { applyConfigDefaults } from './plugin-config.ts';
 import type { PluginInfo, PluginState } from './protocol.ts';
 
 // Cordis FiberState numeric values (avoid referencing const enum at runtime under Node type stripping)
@@ -187,7 +188,8 @@ export class PluginLoader {
         continue;
       }
 
-      candidates.set(manifest.id, { dir: pluginDir, manifest, config });
+      const resolvedConfig = applyConfigDefaults(manifest.configSchema, config);
+      candidates.set(manifest.id, { dir: pluginDir, manifest, config: resolvedConfig });
     }
 
     // Resolve missing or incompatible dependencies iteratively until fixed point

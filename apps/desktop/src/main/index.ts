@@ -10,16 +10,18 @@ import {
   safeStorage,
   shell,
 } from 'electron';
+import { validateConfigValues } from '@moddiscordbot/core';
 import { API_VERSION } from '@moddiscordbot/sdk';
 import { pickLocalizedText, resolveAppLanguage } from '../shared/i18n.ts';
 import type {
   AppSettings,
   InitialAppData,
+  PluginConfigResult,
   StoreActionResult,
   StoreFetchResult,
 } from '../shared/types.ts';
 import { BotProcessManager } from './bot-process.ts';
-import { setPluginEnabledInConfig } from './config-editor.ts';
+import { setPluginConfigInConfig, setPluginEnabledInConfig } from './config-editor.ts';
 import {
   evaluateCrashGuard,
   loadStartupState,
@@ -516,6 +518,38 @@ app.whenReady().then(() => {
     broadcast('bot:plugins', plugins);
     return { plugins, needsRestart };
   });
+
+  ipcMain.handle(
+    'plugins:setConfig',
+    (_event, pluginId: string, values: Record<string, unknown>): PluginConfigResult => {
+      const installed = listInstalledPlugins(dataDir, botManager?.getPlugins() ?? []);
+      const plugin = installed.find((p) => p.id === pluginId);
+      if (!plugin || plugin.invalidManifest || !plugin.configSchema || plugin.configSchema.length === 0) {
+        return { ok: false, errors: { _: 'not_found' } };
+      }
+
+      if (typeof values !== 'object' || values === null || Array.isArray(values)) {
+        return { ok: false, errors: { _: 'invalid' } };
+      }
+
+      const errors = validateConfigValues(plugin.configSchema, values);
+      if (Object.keys(errors).length > 0) {
+        return { ok: false, errors };
+      }
+
+      try {
+        setPluginConfigInConfig(dataDir, pluginId, values);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        return { ok: false, errors: { _: message } };
+      }
+
+      updateNeedsRestart(true);
+      const plugins = listInstalledPlugins(dataDir, botManager?.getPlugins() ?? []);
+      broadcast('bot:plugins', plugins);
+      return { ok: true, plugins, needsRestart };
+    },
+  );
 
   ipcMain.handle('settings:update', (_event, patch: Partial<AppSettings>) => {
     settings = updateSettings(dataDir, patch);

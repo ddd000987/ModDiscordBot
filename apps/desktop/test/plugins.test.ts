@@ -120,4 +120,67 @@ describe('listInstalledPlugins', () => {
     assert.equal(list[0].state, 'failed');
     assert.match(list[0].error ?? '', /invalid yaml/i);
   });
+
+  it('exposes configSchema and stored config on listed plugins', () => {
+    const dir = makeTempDir();
+    const pluginsDir = path.join(dir, 'plugins');
+    fs.mkdirSync(path.join(pluginsDir, 'hello'), { recursive: true });
+    fs.mkdirSync(path.join(pluginsDir, 'plain'), { recursive: true });
+
+    const schema = [
+      {
+        key: 'greeting',
+        type: 'string',
+        label: { en: 'Greeting' },
+        default: 'Hello',
+      },
+      {
+        key: 'ephemeral',
+        type: 'boolean',
+        label: { en: 'Ephemeral' },
+        default: false,
+      },
+    ];
+
+    fs.writeFileSync(
+      path.join(pluginsDir, 'hello', 'plugin.json'),
+      JSON.stringify({
+        id: 'hello',
+        version: '1.0.0',
+        apiVersion: 1,
+        name: { en: 'Hello' },
+        description: { en: 'Greets users' },
+        configSchema: schema,
+      }),
+      'utf8',
+    );
+    fs.writeFileSync(
+      path.join(pluginsDir, 'plain', 'plugin.json'),
+      JSON.stringify({
+        id: 'plain',
+        version: '1.0.0',
+        apiVersion: 1,
+        name: { en: 'Plain' },
+        description: { en: 'No schema' },
+      }),
+      'utf8',
+    );
+    fs.writeFileSync(
+      path.join(dir, 'config.yml'),
+      'plugins:\n  hello:\n    config:\n      greeting: "Yo"\n      ephemeral: true\n',
+      'utf8',
+    );
+
+    const list = listInstalledPlugins(dir, []);
+    const hello = list.find((p) => p.id === 'hello');
+    const plain = list.find((p) => p.id === 'plain');
+
+    assert.ok(hello);
+    assert.deepEqual(hello.configSchema, schema);
+    assert.deepEqual(hello.config, { greeting: 'Yo', ephemeral: true });
+
+    assert.ok(plain);
+    assert.equal(plain.configSchema, undefined);
+    assert.deepEqual(plain.config, {});
+  });
 });

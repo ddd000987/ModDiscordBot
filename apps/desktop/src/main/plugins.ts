@@ -72,6 +72,8 @@ export function listInstalledPlugins(
         enabled,
         state,
         error,
+        configSchema: manifest.configSchema,
+        config: config.invalid ? {} : pluginConfig.config,
       });
     } catch (err) {
       const reason = err instanceof Error ? err.message : String(err);
@@ -84,6 +86,7 @@ export function listInstalledPlugins(
         state: 'failed',
         error: runtime?.error ?? reason,
         invalidManifest: true,
+        config: config.invalid ? {} : resolvedConfig.config,
       });
     }
   }

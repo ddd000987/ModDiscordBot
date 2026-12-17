@@ -112,4 +112,214 @@ describe('validateManifest', () => {
       /main/i,
     );
   });
+
+  it('accepts a valid configSchema covering all field types', () => {
+    const schema = [
+      {
+        key: 'greeting',
+        type: 'string',
+        label: { en: 'Greeting', 'zh-TW': '問候語' },
+        description: { en: 'Message prefix' },
+        placeholder: { en: 'Hello' },
+        default: 'Hello',
+        required: true,
+      },
+      {
+        key: 'welcome_body',
+        type: 'text',
+        label: { en: 'Welcome message' },
+        default: 'Line 1\nLine 2',
+      },
+      {
+        key: 'max_items',
+        type: 'number',
+        label: { en: 'Max items' },
+        min: 1,
+        max: 100,
+        integer: true,
+        default: 10,
+      },
+      {
+        key: 'ephemeral',
+        type: 'boolean',
+        label: { en: 'Ephemeral' },
+        default: false,
+      },
+      {
+        key: 'mode',
+        type: 'select',
+        label: { en: 'Mode' },
+        required: true,
+        options: [
+          { value: 'fast', label: { en: 'Fast' } },
+          { value: 'safe', label: { en: 'Safe' } },
+        ],
+        default: 'fast',
+      },
+    ];
+
+    const manifest = validateManifest(validRaw({ configSchema: schema }), 'my-plugin');
+    assert.deepEqual(manifest.configSchema, schema);
+  });
+
+  it('rejects invalid configSchema entries', () => {
+    assert.throws(
+      () => validateManifest(validRaw({ configSchema: 'not-array' }), 'my-plugin'),
+      /configSchema/,
+    );
+    // Bad key
+    assert.throws(
+      () =>
+        validateManifest(
+          validRaw({
+            configSchema: [{ key: '1bad', type: 'string', label: { en: 'Bad' } }],
+          }),
+          'my-plugin',
+        ),
+      /configSchema\[0\]\.key/,
+    );
+    // Duplicate key
+    assert.throws(
+      () =>
+        validateManifest(
+          validRaw({
+            configSchema: [
+              { key: 'dup', type: 'string', label: { en: 'One' } },
+              { key: 'dup', type: 'boolean', label: { en: 'Two' } },
+            ],
+          }),
+          'my-plugin',
+        ),
+      /configSchema\[1\]\.key/,
+    );
+    // Bad type
+    assert.throws(
+      () =>
+        validateManifest(
+          validRaw({
+            configSchema: [{ key: 'x', type: 'date', label: { en: 'Date' } }],
+          }),
+          'my-plugin',
+        ),
+      /configSchema\[0\]\.type/,
+    );
+    // Select without options
+    assert.throws(
+      () =>
+        validateManifest(
+          validRaw({
+            configSchema: [{ key: 'mode', type: 'select', label: { en: 'Mode' } }],
+          }),
+          'my-plugin',
+        ),
+      /configSchema\[0\]\.options/,
+    );
+    // Default of wrong type
+    assert.throws(
+      () =>
+        validateManifest(
+          validRaw({
+            configSchema: [
+              { key: 'flag', type: 'boolean', label: { en: 'Flag' }, default: 'yes' },
+            ],
+          }),
+          'my-plugin',
+        ),
+      /configSchema\[0\]\.default/,
+    );
+    // Number default violating integer or bounds
+    assert.throws(
+      () =>
+        validateManifest(
+          validRaw({
+            configSchema: [
+              {
+                key: 'count',
+                type: 'number',
+                label: { en: 'Count' },
+                integer: true,
+                default: 1.5,
+              },
+            ],
+          }),
+          'my-plugin',
+        ),
+      /configSchema\[0\]\.default/,
+    );
+    assert.throws(
+      () =>
+        validateManifest(
+          validRaw({
+            configSchema: [
+              { key: 'count', type: 'number', label: { en: 'Count' }, min: 5, default: 2 },
+            ],
+          }),
+          'my-plugin',
+        ),
+      /configSchema\[0\]\.default/,
+    );
+    // min > max
+    assert.throws(
+      () =>
+        validateManifest(
+          validRaw({
+            configSchema: [
+              { key: 'count', type: 'number', label: { en: 'Count' }, min: 10, max: 5 },
+            ],
+          }),
+          'my-plugin',
+        ),
+      /configSchema\[0\]\.min/,
+    );
+    // options on non-select
+    assert.throws(
+      () =>
+        validateManifest(
+          validRaw({
+            configSchema: [
+              {
+                key: 'name',
+                type: 'string',
+                label: { en: 'Name' },
+                options: [{ value: 'a', label: { en: 'A' } }],
+              },
+            ],
+          }),
+          'my-plugin',
+        ),
+      /configSchema\[0\]\.options/,
+    );
+    // min on non-number
+    assert.throws(
+      () =>
+        validateManifest(
+          validRaw({
+            configSchema: [
+              { key: 'name', type: 'string', label: { en: 'Name' }, min: 1 },
+            ],
+          }),
+          'my-plugin',
+        ),
+      /configSchema\[0\]\.min/,
+    );
+    // select default not in options
+    assert.throws(
+      () =>
+        validateManifest(
+          validRaw({
+            configSchema: [
+              {
+                key: 'mode',
+                type: 'select',
+                label: { en: 'Mode' },
+                options: [{ value: 'a', label: { en: 'A' } }],
+                default: 'b',
+              },
+            ],
+          }),
+          'my-plugin',
+        ),
+      /configSchema\[0\]\.default/,
+    );
+  });
 });

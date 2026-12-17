@@ -69,6 +69,41 @@ export function setPluginEnabledInConfig(
 }
 
 /**
+ * Update `plugins.<pluginId>.config` entries in `<dataDir>/config.yml` using the
+ * YAML Document API so existing comments, formatting, and unrelated keys survive.
+ * Keys mapped to `null` are deleted; keys not present in `values` are left untouched.
+ */
+export function setPluginConfigInConfig(
+  dataDir: string,
+  pluginId: string,
+  values: Record<string, unknown>,
+): void {
+  fs.mkdirSync(dataDir, { recursive: true });
+  const filePath = path.join(dataDir, CONFIG_FILE);
+
+  let raw = '';
+  try {
+    raw = fs.readFileSync(filePath, 'utf8');
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== 'ENOENT') {
+      throw err;
+    }
+  }
+
+  const doc = parseExistingConfig(filePath, raw) ?? new Document({});
+
+  for (const [key, value] of Object.entries(values)) {
+    if (value === null) {
+      doc.deleteIn(['plugins', pluginId, 'config', key]);
+    } else {
+      doc.setIn(['plugins', pluginId, 'config', key], value);
+    }
+  }
+
+  writeFileAtomic(filePath, doc.toString());
+}
+
+/**
  * Remove `plugins.<pluginId>` from `<dataDir>/config.yml` while preserving
  * existing comments, formatting, and unrelated keys.
  */
