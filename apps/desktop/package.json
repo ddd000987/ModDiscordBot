@@ -1,6 +1,6 @@
 {
   "name": "@moddiscordbot/desktop",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Discord bot for Windows: a tray app whose features are plugins from a store.",
   "author": "ModDiscordBot contributors",
