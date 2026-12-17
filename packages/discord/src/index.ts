@@ -233,6 +233,7 @@ export default class DiscordPlugin extends Service implements DiscordInternal {
   private _intentBits: number[];
   private _requestedIntents: string[];
   private _deployDebounceMs: number;
+  private _deployCommandsEnabled: boolean;
 
   private _client: Client;
   private _clientDestroyed = false;
@@ -253,6 +254,7 @@ export default class DiscordPlugin extends Service implements DiscordInternal {
     this._logger = ctx.logger('discord');
     this._createClient = config.createClient ?? ((options) => new Client(options));
     this._deployDebounceMs = config.deployDebounceMs ?? DEFAULT_DEPLOY_DEBOUNCE_MS;
+    this._deployCommandsEnabled = config.deployCommands ?? true;
 
     const resolved = resolveIntents(config.intents ?? [], (msg) => this._logger.warn(msg));
     this._intentBits = resolved.bits;
@@ -414,7 +416,9 @@ export default class DiscordPlugin extends Service implements DiscordInternal {
         user: this._extractUser(client),
       });
       this._clearDeployTimer();
-      void this._deployCommands();
+      if (this._deployCommandsEnabled) {
+        void this._deployCommands();
+      }
     });
 
     client.on(Events.ShardDisconnect, () => {
@@ -503,6 +507,7 @@ export default class DiscordPlugin extends Service implements DiscordInternal {
   }
 
   private _scheduleDeploy(): void {
+    if (!this._deployCommandsEnabled) return;
     if (this._state.status !== 'online') return;
     this._clearDeployTimer();
     this._deployTimer = setTimeout(() => {
@@ -520,6 +525,7 @@ export default class DiscordPlugin extends Service implements DiscordInternal {
   }
 
   private async _deployCommands(): Promise<void> {
+    if (!this._deployCommandsEnabled) return;
     if (this._state.status !== 'online') return;
     const app = this._client.application;
     if (!app?.commands) {

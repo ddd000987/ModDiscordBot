@@ -4,6 +4,8 @@ import type { BotState, DiscordService } from '@moddiscordbot/sdk';
 export interface DiscordConfig {
   /** GatewayIntentBits names gathered from every loaded plugin's manifest. `Guilds` is always added. */
   intents: string[];
+  /** Whether to deploy slash commands to Discord. Defaults to true. */
+  deployCommands?: boolean;
 }
 
 /** The discord service as the core sees it: the public API plus connection control. */

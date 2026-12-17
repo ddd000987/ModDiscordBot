@@ -45,6 +45,7 @@ async function main(): Promise<void> {
 
   const discordFiber = root.use(discord, {
     intents: loader.intents(),
+    deployCommands: !safeMode,
   });
   await discordFiber;
   const discordService = root.discord as DiscordInternal;

@@ -409,6 +409,37 @@ describe('DiscordPlugin lifecycle, commands, and interactions', () => {
     await fiber.dispose();
   });
 
+  it('never calls commands.set when deployCommands is false', async () => {
+    const root = new Context();
+    let fakeClient!: FakeClient;
+
+    const fiber = root.use(DiscordPlugin, {
+      intents: [],
+      deployCommands: false,
+      deployDebounceMs: 20,
+      createClient: (opts) => {
+        fakeClient = new FakeClient(opts);
+        return fakeClient as unknown as Client;
+      },
+    });
+    await fiber;
+
+    const discord = root.discord as DiscordInternal;
+    await discord.start('token');
+    await delay(40);
+    assert.equal(fakeClient.deployCalls.length, 0);
+
+    const disposeCmd = discord.command(makeCommand('ping'));
+    await delay(50);
+    assert.equal(fakeClient.deployCalls.length, 0);
+
+    disposeCmd();
+    await delay(50);
+    assert.equal(fakeClient.deployCalls.length, 0);
+
+    await fiber.dispose();
+  });
+
   it('throws on duplicate command name', async () => {
     const root = new Context();
     const fiber = root.use(DiscordPlugin, {
