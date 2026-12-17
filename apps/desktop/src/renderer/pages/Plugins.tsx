@@ -1,3 +1,4 @@
+import { Icon } from '../Icon.tsx';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ConfigField } from '@moddiscordbot/sdk';
@@ -5,6 +6,7 @@ import { pickLocalizedText } from '../../shared/i18n.ts';
 import type { InstalledPlugin, PluginConfigResult } from '../../shared/types.ts';
 
 interface PluginsPageProps {
+  onBrowse: () => void;
   plugins: InstalledPlugin[];
   language: string;
   needsRestart: boolean;
@@ -83,6 +85,7 @@ function buildConfigPayload(
 }
 
 export function PluginsPage({
+  onBrowse,
   plugins,
   language,
   needsRestart,
@@ -197,7 +200,11 @@ export function PluginsPage({
 
       {plugins.length === 0 ? (
         <section className="card empty-state">
+          <Icon name="plugins" size={36} />
           <p>{t('plugins.empty')}</p>
+          <button type="button" className="btn btn-primary" onClick={onBrowse}>
+            <Icon name="store" />{t('plugins.browse')}
+          </button>
         </section>
       ) : (
         <div className="plugin-list">
@@ -211,6 +218,7 @@ export function PluginsPage({
 
             return (
               <article key={plugin.id} className="plugin-card">
+                <span className="tile"><Icon name="plugins" /></span>
                 <div className="plugin-meta">
                   <div className="plugin-title-row">
                     <span className="plugin-name">{name}</span>
@@ -242,7 +250,7 @@ export function PluginsPage({
                       className="btn"
                       onClick={() => openSettings(plugin)}
                     >
-                      {t('plugins.settings.button')}
+                      <Icon name="general" size={16} />{t('plugins.settings.button')}
                     </button>
                   )}
 

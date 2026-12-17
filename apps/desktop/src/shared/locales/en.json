@@ -6,8 +6,9 @@
   "nav": {
     "bot": "Bot",
     "store": "Store",
-    "plugins": "Plugins",
-    "general": "General"
+    "plugins": "My plugins",
+    "general": "General",
+    "main": "Main menu"
   },
   "status": {
     "stopped": "Stopped",
@@ -41,12 +42,13 @@
     "banner": "config.yml is invalid (safe mode active): {{error}}"
   },
   "bot": {
-    "title": "Bot",
-    "subtitle": "Connect your Discord bot and keep it online in the background.",
+    "title": "Bot settings",
+    "subtitle": "Manage your Discord bot’s connection and credentials.",
     "statusCard": {
       "label": "Status",
-      "noToken": "Not configured yet. Enter a bot token below to get started.",
-      "loggedInAs": "Signed in as {{tag}}"
+      "noToken": "Enter a token below to bring your bot online.",
+      "loggedInAs": "Signed in as {{tag}}",
+      "ready": "Token saved. Ready to connect."
     },
     "token": {
       "title": "Bot Token",
@@ -59,16 +61,16 @@
       "connect": "Connect",
       "disconnect": "Disconnect",
       "helpText": "Where do I get a token?",
-      "helpLink": "Open Discord Developer Portal"
+      "helpLink": "Discord Developer Portal"
     },
     "invite": {
-      "button": "Invite the bot to a server",
+      "button": "Invite to server",
       "hintOffline": "Connect the bot first to generate an invite link.",
       "reinviteHint": "New features need more permissions – invite again"
     },
     "errors": {
       "title": "Connection problem",
-      "TOKEN_MISSING": "No bot token is saved yet. Paste your token above and click Save & connect.",
+      "TOKEN_MISSING": "Paste your bot token below and click Save & connect.",
       "TOKEN_INVALID": "Discord rejected this token. Check that you copied the full Bot Token (not the Client Secret) from the Developer Portal, or reset it and paste the new one.",
       "DISALLOWED_INTENTS": "One or more installed plugins require Privileged Gateway Intents that are turned off for this bot.",
       "DISALLOWED_INTENTS_STEPS": "1. Open the Discord Developer Portal and select your application.\n2. Go to the Bot tab on the left.\n3. Scroll down to Privileged Gateway Intents and turn on the required toggles (Presence, Server Members, and/or Message Content).\n4. Click Save Changes, then try connecting again.",
@@ -80,7 +82,7 @@
     }
   },
   "store": {
-    "title": "Store",
+    "title": "Plugin store",
     "subtitle": "Browse, install, and update plugins for your bot.",
     "refresh": "Refresh",
     "refreshing": "Refreshing...",
@@ -154,11 +156,11 @@
     "generic": "{{name}}"
   },
   "plugins": {
-    "title": "Plugins",
-    "subtitle": "Manage plugins installed in your data folder.",
+    "title": "My plugins",
+    "subtitle": "Enable, disable and configure installed plugins.",
     "restartBanner": "Restart to apply changes",
     "restartButton": "Restart",
-    "empty": "No plugins yet. Get some from the Store.",
+    "empty": "No plugins installed yet.",
     "author": "by {{author}}",
     "toggleLabel": "Enable {{name}}",
     "states": {
@@ -185,10 +187,11 @@
         "not_found": "Plugin settings are not available.",
         "generic": "Could not save settings: {{message}}"
       }
-    }
+    },
+    "browse": "Browse the store"
   },
   "general": {
-    "title": "General",
+    "title": "General settings",
     "subtitle": "Language, startup behavior, and diagnostic logs.",
     "language": {
       "label": "Language",
@@ -201,7 +204,7 @@
       "launchAtLogin": "Launch at Windows start-up",
       "launchAtLoginDesc": "Start ModDiscordBot quietly in the system tray when you sign in.",
       "autoConnect": "Connect automatically at start",
-      "autoConnectDesc": "Bring the bot online automatically when the app starts if a token is saved.",
+      "autoConnectDesc": "Use the saved token to connect when the app starts.",
       "checkUpdates": "Check for updates automatically",
       "checkUpdatesDesc": "Check for app and plugin updates when ModDiscordBot starts."
     },
@@ -234,8 +237,13 @@
     },
     "about": {
       "title": "About",
-      "description": "Desktop tray host for modular Discord bots.",
-      "linksPlaceholder": "Project links and documentation will appear here."
+      "description": "Desktop tray host for modular Discord bots."
     }
+  },
+  "theme": {
+    "title": "Appearance",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System"
   }
 }

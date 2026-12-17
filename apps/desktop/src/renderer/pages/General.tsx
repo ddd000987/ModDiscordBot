@@ -1,3 +1,5 @@
+import { Icon } from '../Icon.tsx';
+import { SettingSwitch } from '../SettingSwitch.tsx';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AppSettings, AppUpdateStatus, LogEntry } from '../../shared/types.ts';
@@ -32,7 +34,7 @@ export function GeneralPage({
   onInstallAppUpdate,
 }: GeneralPageProps) {
   const { t } = useTranslation();
-  const logsEndRef = useRef<HTMLDivElement | null>(null);
+  const logsRef = useRef<HTMLDivElement | null>(null);
   const [copied, setCopied] = useState(false);
   const [storeUrlInput, setStoreUrlInput] = useState(settings.storeUrl);
   const [storeUrlSaved, setStoreUrlSaved] = useState(false);
@@ -42,8 +44,9 @@ export function GeneralPage({
   }, [settings.storeUrl]);
 
   useEffect(() => {
-    logsEndRef.current?.scrollIntoView({ behavior: 'auto' });
-  }, [logs.length]);
+    const viewer = logsRef.current;
+    if (viewer) viewer.scrollTop = viewer.scrollHeight;
+  }, [logs]);
 
   async function handleCopyLogs() {
     const text = logs.map(formatLogLine).join('\n');
@@ -79,8 +82,9 @@ export function GeneralPage({
         <p>{t('general.subtitle')}</p>
       </div>
 
-      <section className="card">
+      <section className="card preferences">
         <div className="setting-row">
+          <span className="tile"><Icon name="language" /></span>
           <div className="setting-info">
             <label className="setting-label" htmlFor="language-select">
               {t('general.language.label')}
@@ -103,55 +107,20 @@ export function GeneralPage({
           </select>
         </div>
 
-        <div className="setting-row">
-          <div className="setting-info">
-            <span className="setting-label">{t('general.startup.launchAtLogin')}</span>
-            <span className="muted">{t('general.startup.launchAtLoginDesc')}</span>
-          </div>
-          <label className="switch">
-            <input
-              type="checkbox"
-              checked={settings.launchAtLogin}
-              onChange={(e) => void onUpdateSettings({ launchAtLogin: e.target.checked })}
-            />
-            <span className="switch-track" />
-          </label>
-        </div>
-
-        <div className="setting-row">
-          <div className="setting-info">
-            <span className="setting-label">{t('general.startup.autoConnect')}</span>
-            <span className="muted">{t('general.startup.autoConnectDesc')}</span>
-          </div>
-          <label className="switch">
-            <input
-              type="checkbox"
-              checked={settings.autoConnect}
-              onChange={(e) => void onUpdateSettings({ autoConnect: e.target.checked })}
-            />
-            <span className="switch-track" />
-          </label>
-        </div>
-
-        <div className="setting-row">
-          <div className="setting-info">
-            <span className="setting-label">{t('general.startup.checkUpdates')}</span>
-            <span className="muted">{t('general.startup.checkUpdatesDesc')}</span>
-          </div>
-          <label className="switch">
-            <input
-              type="checkbox"
-              checked={settings.checkUpdates}
-              onChange={(e) => void onUpdateSettings({ checkUpdates: e.target.checked })}
-            />
-            <span className="switch-track" />
-          </label>
-        </div>
+        {(['launchAtLogin', 'autoConnect', 'checkUpdates'] as const).map((name) => (
+          <SettingSwitch
+            key={name}
+            name={name}
+            checked={settings[name]}
+            onChange={(checked) => onUpdateSettings({ [name]: checked })}
+          />
+        ))}
       </section>
 
       <section className="card">
-        <h2 className="card-title">{t('general.updates.title')}</h2>
-        <div className="actions-row">
+        <div className="actions-row update-actions">
+          <h2 className="card-title"><Icon name="refresh" />{t('general.updates.title')}</h2>
+          <span className="muted">v{appVersion}</span>
           <button
             type="button"
             className="btn"
@@ -253,7 +222,7 @@ export function GeneralPage({
 
       <section className="card">
         <div className="logs-header">
-          <h2 className="card-title">{t('general.logs.title')}</h2>
+          <h2 className="card-title"><Icon name="logs" />{t('general.logs.title')}</h2>
           <div className="actions-row">
             <button
               type="button"
@@ -273,7 +242,7 @@ export function GeneralPage({
           </div>
         </div>
 
-        <div className="logs-viewer" role="log" aria-live="polite">
+        <div ref={logsRef} className="logs-viewer" role="log" aria-live="polite">
           {logs.length === 0 ? (
             <span className="muted">{t('general.logs.empty')}</span>
           ) : (
@@ -283,7 +252,6 @@ export function GeneralPage({
               </div>
             ))
           )}
-          <div ref={logsEndRef} />
         </div>
       </section>
 
@@ -294,7 +262,6 @@ export function GeneralPage({
           <span className="muted">{t('app.version', { version: appVersion })}</span>
         </div>
         <div className="muted">{t('general.about.description')}</div>
-        <div className="muted">{t('general.about.linksPlaceholder')}</div>
       </section>
     </div>
   );

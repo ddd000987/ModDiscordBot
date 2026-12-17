@@ -11,6 +11,8 @@ import type {
   TokenStatus,
 } from '../shared/types.ts';
 import { DEFAULT_STORE_URL } from '../shared/store-url.ts';
+import { Icon } from './Icon.tsx';
+import { Mascot } from './Mascot.tsx';
 import i18n from './i18n.ts';
 import { BotPage } from './pages/Bot.tsx';
 import { GeneralPage } from './pages/General.tsx';
@@ -23,6 +25,13 @@ const MAX_RENDERER_LOGS = 500;
 
 export function App() {
   const { t } = useTranslation();
+  const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'system');
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem('theme', theme);
+  }, [theme]);
+
   const [activeTab, setActiveTab] = useState<NavTab>('bot');
   const [botState, setBotState] = useState<DesktopBotState>({ status: 'stopped' });
   const [token, setToken] = useState<TokenStatus>({ hasToken: false, hint: null });
@@ -110,6 +119,10 @@ export function App() {
     };
   }, []);
 
+  useEffect(() => {
+    document.documentElement.lang = resolvedLanguage;
+  }, [resolvedLanguage]);
+
   async function handleSaveTokenAndConnect(rawToken: string) {
     const status = await window.api.saveTokenAndConnect(rawToken);
     setToken(status);
@@ -151,26 +164,49 @@ export function App() {
     <div className="app-shell">
       <aside className="sidebar">
         <div className="brand">
-          <span className={`status-dot ${botState.status}`} aria-hidden="true" />
+          <Mascot compact />
           <span className="brand-name">{t('app.name')}</span>
         </div>
 
-        <nav className="nav-list" aria-label="Main navigation">
+        <nav className="nav-list" aria-label={t('nav.main')}>
           {navItems.map((item) => (
             <button
               key={item.id}
               type="button"
               className={`nav-item${activeTab === item.id ? ' active' : ''}`}
+              aria-current={activeTab === item.id ? 'page' : undefined}
               onClick={() => setActiveTab(item.id)}
             >
+              <Icon name={item.id} size={19} />
               <span>{item.label}</span>
-              {item.dot && <span className="nav-dot" aria-label="Updates available" />}
+              {item.dot && <span className="nav-dot" aria-label={t('tray.updatesAvailable', { count: pluginUpdatesCount })} />}
             </button>
           ))}
         </nav>
+        <div className="sidebar-footer">
+          <div className="theme-picker" role="group" aria-label={t('theme.title')}>
+            {(['light', 'system', 'dark'] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                aria-pressed={theme === mode}
+                title={t(`theme.${mode}`)}
+                aria-label={t(`theme.${mode}`)}
+                onClick={() => setTheme(mode)}
+              >
+                <Icon name={mode} size={16} />
+              </button>
+            ))}
+          </div>
+          <div className="sidebar-status">
+            <span className={`status-dot ${botState.status}`} />
+            {t(`status.${botState.status}`)}
+            <small>v{appVersion}</small>
+          </div>
+        </div>
       </aside>
 
-      <main className="content-area">
+      <main key={activeTab} className="content-area">
         {safeMode && (
           <div className="global-banner banner-safe" role="alert">
             <span>{t('safeMode.banner')}</span>
@@ -192,6 +228,8 @@ export function App() {
 
         {activeTab === 'bot' && (
           <BotPage
+            autoConnect={settings.autoConnect}
+            onAutoConnect={(autoConnect) => handleUpdateSettings({ autoConnect })}
             state={botState}
             token={token}
             needsReinvite={needsReinvite}
@@ -221,6 +259,7 @@ export function App() {
 
         {activeTab === 'plugins' && (
           <PluginsPage
+            onBrowse={() => setActiveTab('store')}
             plugins={plugins}
             language={resolvedLanguage}
             needsRestart={needsRestart}

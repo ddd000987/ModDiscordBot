@@ -5,9 +5,10 @@
   },
   "nav": {
     "bot": "機器人",
-    "store": "商店",
-    "plugins": "插件",
-    "general": "一般"
+    "store": "插件商店",
+    "plugins": "我的插件",
+    "general": "一般設定",
+    "main": "主選單"
   },
   "status": {
     "stopped": "已停止",
@@ -41,12 +42,13 @@
     "banner": "config.yml 無效（已進入安全模式）：{{error}}"
   },
   "bot": {
-    "title": "機器人",
-    "subtitle": "連線你的 Discord 機器人，並讓它在背景保持上線。",
+    "title": "機器人設定",
+    "subtitle": "管理 Discord 機器人的連線與登入資訊。",
     "statusCard": {
       "label": "目前狀態",
-      "noToken": "尚未設定。請在下方輸入機器人 Token 以開始使用。",
-      "loggedInAs": "已登入為 {{tag}}"
+      "noToken": "在下方貼上 Token，讓機器人上線。",
+      "loggedInAs": "已登入為 {{tag}}",
+      "ready": "已儲存 Token，隨時可以連線。"
     },
     "token": {
       "title": "機器人 Token",
@@ -59,16 +61,16 @@
       "connect": "連線",
       "disconnect": "中斷連線",
       "helpText": "要去哪裡取得 Token？",
-      "helpLink": "開啟 Discord Developer Portal"
+      "helpLink": "Discord Developer Portal"
     },
     "invite": {
-      "button": "將機器人邀請到伺服器",
+      "button": "邀請至伺服器",
       "hintOffline": "請先讓機器人上線，才能產生邀請連結。",
       "reinviteHint": "新功能需要更多權限，請重新邀請機器人"
     },
     "errors": {
       "title": "連線發生問題",
-      "TOKEN_MISSING": "尚未儲存機器人 Token。請在上方貼上 Token 後點擊「儲存並連線」。",
+      "TOKEN_MISSING": "尚未儲存 Token。請在下方貼上 Token，再按「儲存並連線」。",
       "TOKEN_INVALID": "Discord 拒絕了這組 Token。請確認複製的是完整的 Bot Token（而不是 Client Secret），或在 Developer Portal 重設後重新貼上。",
       "DISALLOWED_INTENTS": "已安裝的插件需要尚未開啟的 Privileged Gateway Intents 權限。",
       "DISALLOWED_INTENTS_STEPS": "1. 開啟 Discord Developer Portal 並選擇你的應用程式。\n2. 點選左側的 Bot 分頁。\n3. 往下捲動到 Privileged Gateway Intents，開啟所需的開關（Presence、Server Members 或 Message Content）。\n4. 點擊 Save Changes，然後再試一次連線。",
@@ -80,7 +82,7 @@
     }
   },
   "store": {
-    "title": "商店",
+    "title": "插件商店",
     "subtitle": "瀏覽、安裝與更新機器人插件。",
     "refresh": "重新整理",
     "refreshing": "重新整理中...",
@@ -154,11 +156,11 @@
     "generic": "{{name}}"
   },
   "plugins": {
-    "title": "插件",
-    "subtitle": "管理已安裝在資料夾中的插件。",
+    "title": "我的插件",
+    "subtitle": "啟用、停用或設定已安裝的插件。",
     "restartBanner": "重新啟動以套用變更",
     "restartButton": "重新啟動",
-    "empty": "還沒有安裝任何插件。到商店逛逛吧。",
+    "empty": "還沒有安裝任何插件。",
     "author": "作者：{{author}}",
     "toggleLabel": "啟用 {{name}}",
     "states": {
@@ -185,10 +187,11 @@
         "not_found": "無法讀取此插件的設定。",
         "generic": "無法儲存設定：{{message}}"
       }
-    }
+    },
+    "browse": "前往插件商店"
   },
   "general": {
-    "title": "一般",
+    "title": "一般設定",
     "subtitle": "語言、開機啟動行為與診斷紀錄。",
     "language": {
       "label": "語言",
@@ -199,11 +202,11 @@
     },
     "startup": {
       "launchAtLogin": "開機時自動啟動",
-      "launchAtLoginDesc": "登入 Windows 時在背景系統匣中靜默啟動 ModDiscordBot。",
+      "launchAtLoginDesc": "登入 Windows 後在系統匣中啟動。",
       "autoConnect": "啟動時自動連線",
-      "autoConnectDesc": "如果已儲存 Token，應用程式啟動時自動讓機器人上線。",
+      "autoConnectDesc": "啟動時使用已儲存的 Token 讓機器人上線。",
       "checkUpdates": "自動檢查更新",
-      "checkUpdatesDesc": "在 ModDiscordBot 啟動時檢查應用程式與插件更新。"
+      "checkUpdatesDesc": "啟動時檢查應用程式與插件更新。"
     },
     "updates": {
       "title": "應用程式更新",
@@ -226,7 +229,7 @@
       "saved": "已儲存"
     },
     "logs": {
-      "title": "紀錄",
+      "title": "診斷紀錄",
       "openFolder": "開啟紀錄資料夾",
       "copy": "複製",
       "copied": "已複製",
@@ -234,8 +237,13 @@
     },
     "about": {
       "title": "關於",
-      "description": "模組化 Discord 機器人的桌面系統匣管理工具。",
-      "linksPlaceholder": "專案連結與說明文件將會顯示於此。"
+      "description": "模組化 Discord 機器人的桌面系統匣管理工具。"
     }
+  },
+  "theme": {
+    "title": "外觀",
+    "light": "淺色",
+    "dark": "深色",
+    "system": "跟隨系統"
   }
 }

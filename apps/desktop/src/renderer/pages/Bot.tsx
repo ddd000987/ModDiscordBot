@@ -1,3 +1,6 @@
+import { Icon } from '../Icon.tsx';
+import { SettingSwitch } from '../SettingSwitch.tsx';
+import { Mascot } from '../Mascot.tsx';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DesktopBotState, TokenStatus } from '../../shared/types.ts';
@@ -5,6 +8,8 @@ import type { DesktopBotState, TokenStatus } from '../../shared/types.ts';
 const DEVELOPER_PORTAL_URL = 'https://discord.com/developers/applications';
 
 interface BotPageProps {
+  autoConnect: boolean;
+  onAutoConnect: (checked: boolean) => Promise<void>;
   state: DesktopBotState;
   token: TokenStatus;
   needsReinvite: boolean;
@@ -17,6 +22,8 @@ interface BotPageProps {
 }
 
 export function BotPage({
+  autoConnect,
+  onAutoConnect,
   state,
   token,
   needsReinvite,
@@ -57,56 +64,51 @@ export function BotPage({
         <p>{t('bot.subtitle')}</p>
       </div>
 
-      <section className="card">
-        <div className="status-row">
-          <div className="status-left">
-            <span className={`status-dot ${state.status}`} aria-hidden="true" />
-            <div>
-              <div className="status-label">{t(`status.${state.status}`)}</div>
-              {!token.hasToken && state.status === 'stopped' && (
-                <div className="muted">{t('bot.statusCard.noToken')}</div>
-              )}
-              {isOnline && state.user && (
-                <div className="muted">
-                  {t('bot.statusCard.loggedInAs', { tag: state.user.tag })}
-                </div>
-              )}
-            </div>
+      <section className="connection">
+        <div className="scene"><Mascot /></div>
+        <div className="connection-info" role="status">
+          <div className="status-label">
+            {isOnline && state.user?.avatarUrl
+              ? <img className="bot-avatar" src={state.user.avatarUrl} alt="" />
+              : <span className={`status-dot ${state.status}`} />}
+            {t(`status.${state.status}`)}
           </div>
-
+          {state.status === 'stopped' && (
+            <div>{t(token.hasToken ? 'bot.statusCard.ready' : 'bot.statusCard.noToken')}</div>
+          )}
           {isOnline && state.user && (
-            <div className="bot-identity">
-              {state.user.avatarUrl && (
-                <img
-                  className="bot-avatar"
-                  src={state.user.avatarUrl}
-                  alt={state.user.tag}
-                />
-              )}
-              <span>{state.user.tag}</span>
-            </div>
+            <div>{t('bot.statusCard.loggedInAs', { tag: state.user.tag })}</div>
           )}
         </div>
-
         <div className="actions-row">
-          {isBusy ? (
-            <button type="button" className="btn" onClick={() => void onDisconnect()}>
-              {t('bot.token.disconnect')}
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="btn btn-primary"
-              disabled={!token.hasToken}
-              onClick={() => void onConnect()}
-            >
-              {t('bot.token.connect')}
-            </button>
-          )}
-
           <button
             type="button"
             className="btn"
+            disabled={!isBusy && !token.hasToken}
+            onClick={() => void (isBusy ? onDisconnect() : onConnect())}
+          >
+            <Icon name="connect" size={16} />
+            {t(isBusy ? 'bot.token.disconnect' : 'bot.token.connect')}
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost"
+            disabled={!isOnline}
+            onClick={() => void onOpenInvite()}
+            title={!isOnline ? t('bot.invite.hintOffline') : undefined}
+          >
+            <Icon name="invite" size={16} />
+            {t('bot.invite.button')}
+          </button>
+        </div>
+      </section>
+
+      {needsReinvite && (
+        <div className="banner" role="status">
+          <span>{t('bot.invite.reinviteHint')}</span>
+          <button
+            type="button"
+            className="btn btn-primary"
             disabled={!isOnline}
             onClick={() => void onOpenInvite()}
             title={!isOnline ? t('bot.invite.hintOffline') : undefined}
@@ -114,22 +116,7 @@ export function BotPage({
             {t('bot.invite.button')}
           </button>
         </div>
-
-        {needsReinvite && (
-          <div className="banner" role="status">
-            <span>{t('bot.invite.reinviteHint')}</span>
-            <button
-              type="button"
-              className="btn btn-primary"
-              disabled={!isOnline}
-              onClick={() => void onOpenInvite()}
-              title={!isOnline ? t('bot.invite.hintOffline') : undefined}
-            >
-              {t('bot.invite.button')}
-            </button>
-          </div>
-        )}
-      </section>
+      )}
 
       {state.status === 'error' && state.error && (
         <section className="error-box" role="alert">
@@ -169,20 +156,18 @@ export function BotPage({
         </section>
       )}
 
-      <section className="card">
-        <h2 className="card-title">{t('bot.token.title')}</h2>
-
-        {token.hasToken && token.hint && (
-          <div className="muted">
-            {t('bot.token.savedHint', { hint: `••••${token.hint}` })}
-          </div>
-        )}
-
-        <form onSubmit={(e) => void handleSubmit(e)}>
-          <label className="field-label" htmlFor="bot-token-input">
-            {t('bot.token.label')}
-          </label>
-          <div className="input-row">
+      <section className="card credentials">
+        <div className="token-heading">
+          <h2 className="card-title">
+            <Icon name="key" size={19} />
+            <label htmlFor="bot-token-input">{t('bot.token.title')}</label>
+          </h2>
+          {token.hasToken && token.hint && (
+            <span className="muted">{t('bot.token.savedHint', { hint: `••••${token.hint}` })}</span>
+          )}
+        </div>
+        <form className="input-row" onSubmit={(e) => void handleSubmit(e)}>
+          <div className="token-field">
             <input
               id="bot-token-input"
               className="text-input"
@@ -195,21 +180,21 @@ export function BotPage({
             />
             <button
               type="button"
-              className="btn"
+              aria-label={t(showToken ? 'bot.token.hide' : 'bot.token.show')}
+              title={t(showToken ? 'bot.token.hide' : 'bot.token.show')}
               onClick={() => setShowToken((prev) => !prev)}
             >
-              {showToken ? t('bot.token.hide') : t('bot.token.show')}
-            </button>
-            <button
-              type="submit"
-              className="btn btn-primary"
-              disabled={saving || tokenInput.trim().length === 0}
-            >
-              {t('bot.token.saveAndConnect')}
+              <Icon name={showToken ? 'hide' : 'show'} />
             </button>
           </div>
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={saving || !tokenInput.trim()}
+          >
+            {t('bot.token.saveAndConnect')}
+          </button>
         </form>
-
         <div className="muted">
           {t('bot.token.helpText')}{' '}
           <button
@@ -217,9 +202,10 @@ export function BotPage({
             className="btn-link"
             onClick={() => void onOpenExternal(DEVELOPER_PORTAL_URL)}
           >
-            {t('bot.token.helpLink')}
+            {t('bot.token.helpLink')} <Icon name="external" size={14} />
           </button>
         </div>
+        <SettingSwitch name="autoConnect" checked={autoConnect} onChange={onAutoConnect} />
       </section>
     </div>
   );

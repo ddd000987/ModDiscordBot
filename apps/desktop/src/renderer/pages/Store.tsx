@@ -1,3 +1,4 @@
+import { Icon } from '../Icon.tsx';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { pickLocalizedText } from '../../shared/i18n.ts';
@@ -207,6 +208,7 @@ export function StorePage({
       )}
 
       <div className="store-toolbar">
+        <Icon name="search" />
         <input
           type="search"
           className="text-input"
@@ -221,6 +223,7 @@ export function StorePage({
           disabled={loading}
           onClick={() => void loadCatalog(true)}
         >
+          <Icon name="refresh" size={16} />
           {loading ? t('store.refreshing') : t('store.refresh')}
         </button>
       </div>
@@ -248,6 +251,7 @@ export function StorePage({
         </section>
       ) : filteredPlugins.length === 0 ? (
         <section className="card empty-state">
+          <Icon name="search" size={32} />
           <p>{t('store.empty')}</p>
         </section>
       ) : (
@@ -278,6 +282,7 @@ export function StorePage({
             return (
               <article key={entry.id} className="store-card">
                 <div className="store-card-top">
+                  <span className="tile"><Icon name="plugins" /></span>
                   <div className="plugin-meta">
                     <div className="plugin-title-row">
                       <span className="plugin-name">{name}</span>
