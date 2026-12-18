@@ -4,8 +4,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, it } from 'node:test';
 import { strToU8, zipSync } from 'fflate';
-import { StoreError } from '../src/main/store/errors.ts';
-import { extractZipSafe } from '../src/main/store/zip.ts';
+import { StoreError } from '../src/errors.ts';
+import { extractZipSafe } from '../src/zip.ts';
 
 const tempDirs: string[] = [];
 

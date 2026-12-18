@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, it } from 'node:test';
-import { listInstalledPlugins } from '../src/main/plugins.ts';
+import { listInstalledPlugins } from '../src/plugins.ts';
 
 const tempDirs: string[] = [];
 

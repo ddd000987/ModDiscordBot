@@ -5,7 +5,7 @@ import {
   isNewerVersion,
   isValidSemver,
   satisfiesRange,
-} from '../src/main/store/semver.ts';
+} from '../src/semver.ts';
 
 describe('store semver utilities', () => {
   it('validates and compares x.y.z versions', () => {

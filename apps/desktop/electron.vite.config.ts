@@ -6,7 +6,7 @@ export default defineConfig({
   main: {
     build: {
       externalizeDeps: {
-        exclude: ['@moddiscordbot/core'],
+        exclude: ['@moddiscordbot/core', '@moddiscordbot/store'],
       },
     },
     resolve: {

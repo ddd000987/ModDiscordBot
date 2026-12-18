@@ -10,7 +10,7 @@ import type {
   StoreOperationProgress,
   TokenStatus,
 } from '../shared/types.ts';
-import { DEFAULT_STORE_URL } from '../shared/store-url.ts';
+import { DEFAULT_STORE_URL } from '@moddiscordbot/store/url';
 import { Icon } from './Icon.tsx';
 import { Mascot } from './Mascot.tsx';
 import i18n from './i18n.ts';

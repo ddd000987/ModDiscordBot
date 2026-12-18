@@ -6,7 +6,7 @@ import {
   validateManifest,
   type PluginInfo,
 } from '@moddiscordbot/core';
-import type { InstalledPlugin } from '../shared/types.ts';
+import type { InstalledPlugin } from './types.ts';
 
 /**
  * Scan `<dataDir>/plugins/*`, validate each `plugin.json` with core's

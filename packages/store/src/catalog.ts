@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { API_VERSION, type LocalizedText } from '@moddiscordbot/sdk';
-import type { InstalledPlugin, StoreCatalog, StorePluginEntry } from '../../shared/types.ts';
+import type { InstalledPlugin, StoreCatalog, StorePluginEntry } from './types.ts';
 import { isNewerVersion, isValidSemver } from './semver.ts';
 
 export const STORE_CACHE_FILE = 'store-cache.json';

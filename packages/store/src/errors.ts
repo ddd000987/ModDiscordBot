@@ -1,4 +1,4 @@
-import type { StoreErrorCode } from '../../shared/types.ts';
+import type { StoreErrorCode } from './types.ts';
 
 export class StoreError extends Error {
   readonly code: StoreErrorCode;

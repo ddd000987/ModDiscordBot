@@ -7,7 +7,7 @@ import {
   findAvailableUpdates,
   StoreCatalogClient,
   validateCatalog,
-} from '../src/main/store/catalog.ts';
+} from '../src/catalog.ts';
 
 const FIXTURES_DIR = path.resolve(import.meta.dirname, 'fixtures');
 const tempDirs: string[] = [];

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { AppSettings } from '../shared/types.ts';
-import { DEFAULT_STORE_URL, LEGACY_STORE_URLS } from '../shared/store-url.ts';
+import { DEFAULT_STORE_URL, LEGACY_STORE_URLS } from '@moddiscordbot/store/url';
 
 export const SETTINGS_FILE = 'app-settings.json';
 export { DEFAULT_STORE_URL };

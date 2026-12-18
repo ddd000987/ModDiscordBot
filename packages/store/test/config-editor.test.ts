@@ -8,7 +8,7 @@ import {
   removePluginFromConfig,
   setPluginConfigInConfig,
   setPluginEnabledInConfig,
-} from '../src/main/config-editor.ts';
+} from '../src/config-editor.ts';
 
 const tempDirs: string[] = [];
 

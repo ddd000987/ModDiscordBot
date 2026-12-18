@@ -12,6 +12,15 @@ import {
 } from 'electron';
 import { validateConfigValues } from '@moddiscordbot/core';
 import { API_VERSION } from '@moddiscordbot/sdk';
+import {
+  findAvailableUpdates,
+  listInstalledPlugins,
+  PluginInstaller,
+  setPluginConfigInConfig,
+  setPluginEnabledInConfig,
+  StoreCatalogClient,
+  StoreError,
+} from '@moddiscordbot/store';
 import { pickLocalizedText, resolveAppLanguage } from '../shared/i18n.ts';
 import type {
   AppSettings,
@@ -21,7 +30,6 @@ import type {
   StoreFetchResult,
 } from '../shared/types.ts';
 import { BotProcessManager } from './bot-process.ts';
-import { setPluginConfigInConfig, setPluginEnabledInConfig } from './config-editor.ts';
 import {
   evaluateCrashGuard,
   loadStartupState,
@@ -37,11 +45,7 @@ import {
   loadPermissionsState,
   savePermissionsState,
 } from './permissions-state.ts';
-import { listInstalledPlugins } from './plugins.ts';
 import { loadSettings, updateSettings } from './settings.ts';
-import { findAvailableUpdates, StoreCatalogClient } from './store/catalog.ts';
-import { StoreError } from './store/errors.ts';
-import { PluginInstaller } from './store/installer.ts';
 import { createTokenStore, type TokenCipher } from './token-store.ts';
 import { TrayController } from './tray.ts';
 import { AppUpdaterController } from './updater.ts';

@@ -8,9 +8,9 @@ import type {
   StoreCatalog,
   StoreOperationProgress,
   StorePluginEntry,
-} from '../../shared/types.ts';
-import { removePluginFromConfig, setPluginEnabledInConfig } from '../config-editor.ts';
-import { listInstalledPlugins } from '../plugins.ts';
+} from './types.ts';
+import { removePluginFromConfig, setPluginEnabledInConfig } from './config-editor.ts';
+import { listInstalledPlugins } from './plugins.ts';
 import type { FetchLike } from './catalog.ts';
 import { StoreError } from './errors.ts';
 import { satisfiesRange } from './semver.ts';

@@ -1,5 +1,23 @@
-import type { PluginState } from '@moddiscordbot/core/protocol';
-import type { BotErrorCode, BotStatus, ConfigField, LocalizedText } from '@moddiscordbot/sdk';
+import type { BotErrorCode, BotStatus } from '@moddiscordbot/sdk';
+import type {
+  InstalledPlugin,
+  StoreActionResult,
+  StoreCatalog,
+  StoreErrorCode,
+  StoreFetchResult,
+  StoreOperationProgress,
+  StorePluginEntry,
+} from '@moddiscordbot/store/types';
+
+export type {
+  InstalledPlugin,
+  StoreActionResult,
+  StoreCatalog,
+  StoreErrorCode,
+  StoreFetchResult,
+  StoreOperationProgress,
+  StorePluginEntry,
+};
 
 export type DesktopBotErrorCode = BotErrorCode | 'BOT_CRASHED';
 
@@ -26,24 +44,6 @@ export interface TokenStatus {
   hint: string | null;
 }
 
-export interface InstalledPlugin {
-  id: string;
-  version: string;
-  name: LocalizedText;
-  description: LocalizedText;
-  author?: string;
-  intents?: string[];
-  permissions?: string[];
-  dependencies?: Record<string, string>;
-  enabled: boolean;
-  state: PluginState;
-  error?: string;
-  invalidManifest?: boolean;
-  configSchema?: ConfigField[];
-  settingsNote?: LocalizedText;
-  config: Record<string, unknown>;
-}
-
 export type PluginConfigResult =
   | { ok: true; plugins: InstalledPlugin[]; needsRestart: boolean }
   | { ok: false; errors: Record<string, string> };
@@ -53,65 +53,6 @@ export interface LogEntry {
   level: 'debug' | 'info' | 'warn' | 'error';
   scope: string;
   message: string;
-}
-
-export interface StorePluginEntry {
-  id: string;
-  version: string;
-  apiVersion: number;
-  name: LocalizedText;
-  description: LocalizedText;
-  author?: string;
-  intents?: string[];
-  permissions?: string[];
-  dependencies?: Record<string, string>;
-  size: number;
-  sha256: string;
-  url: string;
-}
-
-export interface StoreCatalog {
-  schemaVersion: 1;
-  generatedAt: string;
-  plugins: StorePluginEntry[];
-}
-
-export type StoreErrorCode =
-  | 'NETWORK'
-  | 'CHECKSUM'
-  | 'INVALID_PACKAGE'
-  | 'DISK'
-  | 'API_INCOMPATIBLE'
-  | 'DEPENDENCY'
-  | 'CYCLE'
-  | 'NOT_FOUND'
-  | 'IN_USE';
-
-export interface StoreFetchResult {
-  catalog: StoreCatalog | null;
-  fromCache: boolean;
-  error?: string;
-  updatesAvailable: Record<string, string>;
-}
-
-export interface StoreOperationProgress {
-  targetId: string;
-  pluginId: string;
-  phase: 'downloading' | 'verifying' | 'extracting' | 'installing' | 'removing';
-  receivedBytes: number;
-  totalBytes: number;
-  stepIndex: number;
-  totalSteps: number;
-}
-
-export interface StoreActionResult {
-  ok: boolean;
-  installed?: string[];
-  plugins?: InstalledPlugin[];
-  needsRestart?: boolean;
-  errorCode?: StoreErrorCode;
-  errorMessage?: string;
-  dependents?: string[];
 }
 
 export type AppUpdateStatus =

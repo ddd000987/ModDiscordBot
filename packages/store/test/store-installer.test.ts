@@ -5,10 +5,10 @@ import path from 'node:path';
 import { afterEach, describe, it } from 'node:test';
 import { loadConfig } from '@moddiscordbot/core';
 import { API_VERSION } from '@moddiscordbot/sdk';
-import type { StoreCatalog, StorePluginEntry } from '../src/shared/types.ts';
-import { validateCatalog } from '../src/main/store/catalog.ts';
-import { StoreError } from '../src/main/store/errors.ts';
-import { PluginInstaller, resolveInstallPlan } from '../src/main/store/installer.ts';
+import type { StoreCatalog, StorePluginEntry } from '../src/types.ts';
+import { validateCatalog } from '../src/catalog.ts';
+import { StoreError } from '../src/errors.ts';
+import { PluginInstaller, resolveInstallPlan } from '../src/installer.ts';
 
 const FIXTURES_DIR = path.resolve(import.meta.dirname, 'fixtures');
 const tempDirs: string[] = [];
