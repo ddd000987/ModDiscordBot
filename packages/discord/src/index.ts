@@ -10,6 +10,7 @@ import {
   Events,
   GatewayIntentBits,
   MessageFlags,
+  Partials,
   PermissionFlagsBits,
 } from 'discord.js';
 import type { ClientOptions, Interaction } from 'discord.js';
@@ -28,6 +29,18 @@ const NETWORK_ERROR_CODES = new Set([
 ]);
 
 const DEFAULT_DEPLOY_DEBOUNCE_MS = 2000;
+
+/**
+ * Partials enabled by default so events for uncached objects still arrive:
+ * reactions on messages sent before the bot started, and members leaving
+ * who were never cached.
+ */
+export const DEFAULT_PARTIALS: readonly Partials[] = [
+  Partials.Message,
+  Partials.Reaction,
+  Partials.User,
+  Partials.GuildMember,
+];
 
 /** Factory signature for constructing a discord.js Client (injectable for tests). */
 export type ClientFactory = (options: ClientOptions) => Client;
@@ -402,7 +415,11 @@ export default class DiscordPlugin extends Service implements DiscordInternal {
   }
 
   private _buildClient(): Client {
-    const client = this._createClient({ ...this._clientOptions, intents: this._intentBits });
+    const client = this._createClient({
+      partials: [...DEFAULT_PARTIALS],
+      ...this._clientOptions,
+      intents: this._intentBits,
+    });
     this._attachInternalListeners(client);
     for (const entry of this._listeners) {
       client.on(entry.event, entry.listener);

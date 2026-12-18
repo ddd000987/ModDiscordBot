@@ -8,6 +8,7 @@ import {
   Events,
   GatewayIntentBits,
   MessageFlags,
+  Partials,
   PermissionFlagsBits,
   SlashCommandBuilder,
 } from 'discord.js';
@@ -16,6 +17,7 @@ import DiscordPlugin, {
   buildInviteUrl,
   classifyError,
   computePermissionBits,
+  DEFAULT_PARTIALS,
   resolveIntents,
 } from '../src/index.ts';
 import type { DiscordInternal } from '../src/types.ts';
@@ -240,6 +242,28 @@ describe('DiscordPlugin lifecycle, commands, and interactions', () => {
     );
 
     await fiber.dispose();
+  });
+
+  it('enables default partials unless client options override them', async () => {
+    const received: ClientOptions[] = [];
+    const create = (opts: ClientOptions) => {
+      received.push(opts);
+      return new FakeClient(opts) as unknown as Client;
+    };
+    const a = new Context().use(DiscordPlugin, { intents: [], createClient: create });
+    await a;
+    const b = new Context().use(DiscordPlugin, {
+      intents: [],
+      clientOptions: { partials: [Partials.Channel] },
+      createClient: create,
+    });
+    await b;
+
+    assert.deepEqual(received[0]?.partials, [...DEFAULT_PARTIALS]);
+    assert.deepEqual(received[1]?.partials, [Partials.Channel]);
+
+    await a.dispose();
+    await b.dispose();
   });
 
   it('emits discord/state transitions on root context and handles TOKEN_MISSING', async () => {
