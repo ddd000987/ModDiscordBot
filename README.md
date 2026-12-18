@@ -38,6 +38,10 @@ ModDiscordBot is a lightweight Windows desktop app that lets you run your own mo
 5. **Invite the bot to your server**
    - Once the bot is online, click the **Invite to server** button in ModDiscordBot to open Discord's authorization link and choose your server.
 
+## Run on a Hosting Server
+
+Want the bot online 24/7 without keeping your PC on? Download `ModDiscordBot-server-<version>.zip` from [Releases](https://github.com/ddd000987/ModDiscordBot/releases) and run it on a Discord bot host with a Pterodactyl panel or any Linux server with Node.js 24. See the [hosting guide](./apps/server/README.md).
+
 ## Store & Plugins
 
 - Open the **Store** tab to browse available plugins from the official [ModDiscordBot-plugins](https://github.com/ddd000987/ModDiscordBot-plugins) repository and install or update them in one click.

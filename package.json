@@ -9,12 +9,13 @@
     "predev": "pnpm run build:sdk",
     "dev": "node packages/core/scripts/dev.ts",
     "pretest": "pnpm run build:sdk",
-    "test": "node --test \"packages/*/test/**/*.test.ts\" \"apps/desktop/test/**/*.test.ts\"",
+    "test": "node --test \"packages/*/test/**/*.test.ts\" \"apps/desktop/test/**/*.test.ts\" \"apps/server/test/**/*.test.ts\"",
     "pretypecheck": "pnpm run build:sdk",
     "typecheck": "tsc -p tsconfig.json --noEmit && pnpm --filter @moddiscordbot/desktop typecheck",
     "desktop:dev": "pnpm run build:sdk && pnpm --filter @moddiscordbot/desktop dev",
     "desktop:build": "pnpm run build:sdk && pnpm --filter @moddiscordbot/desktop build",
-    "desktop:dist": "pnpm run desktop:build && pnpm --filter @moddiscordbot/desktop run dist"
+    "desktop:dist": "pnpm run desktop:build && pnpm --filter @moddiscordbot/desktop run dist",
+    "server:build": "pnpm run build:sdk && pnpm --filter @moddiscordbot/server build"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

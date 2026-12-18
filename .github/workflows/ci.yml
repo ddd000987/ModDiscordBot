@@ -30,3 +30,6 @@ jobs:
 
       - name: Build desktop app
         run: pnpm run desktop:build
+
+      - name: Build server bundle
+        run: pnpm run server:build

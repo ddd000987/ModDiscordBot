@@ -17,6 +17,7 @@ packages/
   core/       Cordis runtime, plugin loader, config/paths/logger, shared-module hook (@moddiscordbot/core)
 apps/
   desktop/    Electron + electron-vite + React tray application (@moddiscordbot/desktop)
+  server/     Headless bundle for Linux hosting panels such as Pterodactyl (@moddiscordbot/server)
 examples/     Example plugins for local development
 ```
 
@@ -32,6 +33,7 @@ Run all commands from the repository root:
 | `pnpm test` | Build SDK and run all unit tests (`node --test`) |
 | `pnpm typecheck` | Build SDK and typecheck all packages and the desktop app |
 | `pnpm desktop:build` | Build SDK, bot bundle, and Electron main/preload/renderer bundles |
+| `pnpm server:build` | Build SDK and the hosting bundle (`apps/server/dist/server/` and `ModDiscordBot-server-<version>.zip`) |
 | `pnpm desktop:dist` | Full build + package Windows x64 NSIS installer and unpacked app (`apps/desktop/dist/`) |
 
 ## Architecture Overview
@@ -40,6 +42,7 @@ Run all commands from the repository root:
 - **Built-in Discord plugin (`packages/discord`)**: Provides the `discord` Cordis service (`ctx.discord`) wrapping `discord.js`, managing slash command registration, gateway intents, permissions, and connection lifecycle.
 - **Bot process (`apps/desktop/out/bot/bot.mjs`)**: Bundled by `apps/desktop/scripts/build-bot.mjs` (esbuild) and spawned inside Electron's `utilityProcess.fork`. `cordis`, `discord.js`, `@discordjs/*`, `@moddiscordbot/sdk`, and `yaml` are kept as external ESM imports.
 - **Shared modules (`packages/core/src/shared-modules.ts`)**: Registers a Node `module.registerHooks` resolve hook so plugins installed outside the app (`%APPDATA%\ModDiscordBot\plugins\<id>\index.js`) resolve `cordis`, `discord.js`, `@discordjs/*`, and `@moddiscordbot/sdk` against the single instances shipped with the bot bundle.
+- **Server bundle (`apps/server`)**: `src/main.ts` loads `.env`, defaults `MODDISCORDBOT_DATA` to `./data` and `MODDISCORDBOT_LOW_MEMORY` to `1`, then imports the core bot. With no host process attached, the core runs headless: it logs in with `DISCORD_TOKEN`, trims discord.js caches in low-memory mode, and shuts down cleanly on `SIGINT`/`SIGTERM`. `scripts/build.mjs` bundles it to `index.js` and ships the SDK as a local package under `vendor/sdk` (it has no dependencies of its own, so plugins and the core share one `cordis`).
 - **Plugin API (`packages/sdk`)**: Public TypeScript definitions and runtime helpers (`definePlugin`, `createTranslator`, `pickLanguage`) consumed by external plugins.
 
 ## Developing Plugins
@@ -53,5 +56,5 @@ Releases are built and uploaded as GitHub draft releases by `.github/workflows/r
 1. Ensure `main` is green (`pnpm typecheck`, `pnpm test`, `pnpm desktop:build`).
 2. Bump `"version"` in `apps/desktop/package.json` (and commit to `main`).
 3. Create and push a version tag matching `v*` (for example, `git tag v0.2.0 && git push origin v0.2.0`).
-4. The Release workflow runs typecheck, tests, and `desktop:build`, then runs `electron-builder --win --publish always` to create a **draft** GitHub Release containing `ModDiscordBot-Setup-<version>.exe`, its `.blockmap`, and `latest.yml` for `electron-updater`.
+4. The Release workflow runs typecheck, tests, `desktop:build`, and `server:build`, then runs `electron-builder --win --publish always` to create a **draft** GitHub Release containing `ModDiscordBot-Setup-<version>.exe`, its `.blockmap`, and `latest.yml` for `electron-updater`, and uploads `ModDiscordBot-server-<version>.zip`. The server bundle takes its version from `apps/desktop/package.json`.
 5. Open the draft release on GitHub, **write the release notes by hand (English first, Traditional Chinese below)**, verify the uploaded assets, and publish the release.

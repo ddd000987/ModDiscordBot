@@ -4,7 +4,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./protocol": "./src/protocol.ts"
+    "./protocol": "./src/protocol.ts",
+    "./bot": "./src/bot.ts"
   },
   "dependencies": {
     "@moddiscordbot/discord": "workspace:*",

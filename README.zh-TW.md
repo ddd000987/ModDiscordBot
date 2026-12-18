@@ -38,6 +38,10 @@ ModDiscordBot 是一款輕量級的 Windows 桌面應用程式，讓你可以直
 5. **邀請機器人加入伺服器**
    - 等機器人上線後，點選介面上的**邀請至伺服器**按鈕，透過瀏覽器將機器人加入你的 Discord 伺服器。
 
+## 在託管主機上執行
+
+不想讓電腦一直開著，又希望機器人 24 小時在線？從 [Releases](https://github.com/ddd000987/ModDiscordBot/releases) 下載 `ModDiscordBot-server-<版本號>.zip`，放到使用 Pterodactyl 面板的 Discord 機器人託管，或任何有 Node.js 24 的 Linux 主機上執行。詳見[託管教學](./apps/server/README.zh-TW.md)。
+
 ## 插件商店與插件管理
 
 - 在**插件商店**分頁瀏覽來自官方 [ModDiscordBot-plugins](https://github.com/ddd000987/ModDiscordBot-plugins) 儲存庫的插件，一鍵完成安裝或更新。

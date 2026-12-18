@@ -1,0 +1,18 @@
+{
+  "name": "@moddiscordbot/server",
+  "version": "0.2.1",
+  "private": true,
+  "description": "Headless ModDiscordBot for Linux hosting panels such as Pterodactyl.",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  },
+  "dependencies": {
+    "@moddiscordbot/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "esbuild": "^0.28.2",
+    "fflate": "^0.8.4"
+  }
+}
