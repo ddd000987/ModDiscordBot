@@ -1,4 +1,4 @@
-import { Options, type ClientOptions } from 'discord.js';
+import { Options, PermissionFlagsBits, type ClientOptions } from 'discord.js';
 import type { BotState } from '@moddiscordbot/sdk';
 import type { PluginInfo } from './protocol.ts';
 
@@ -53,4 +53,23 @@ export function formatState(state: BotState): string {
     return `Error [${state.error.code}] ${state.error.message}`;
   }
   return `State: ${state.status}`;
+}
+
+/** Permission names from `required` that are not set in the `granted` bitfield. Unknown names are ignored. */
+export function findMissingPermissions(required: readonly string[], granted: bigint): string[] {
+  const flags = PermissionFlagsBits as Record<string, bigint>;
+  if ((granted & PermissionFlagsBits.Administrator) !== 0n) return [];
+  return required.filter((name) => Object.hasOwn(flags, name) && (granted & flags[name]!) === 0n);
+}
+
+/** Console warning for a server where the bot lacks permissions its plugins declared. */
+export function formatMissingPermissions(
+  guild: { id: string; name: string },
+  missing: readonly string[],
+  inviteUrl: string | null,
+): string {
+  const fix = inviteUrl
+    ? `Re-invite the bot with this link to grant them (it stays in the server): ${inviteUrl}`
+    : 'Grant them to the bot\'s role in Server Settings → Roles.';
+  return `Server "${guild.name}" (${guild.id}) is missing permissions needed by plugins: ${missing.join(', ')}. ${fix}`;
 }

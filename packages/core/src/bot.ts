@@ -1,7 +1,10 @@
 import { Context } from 'cordis';
+import { Events, type Guild } from 'discord.js';
 import discord, { type DiscordInternal } from '@moddiscordbot/discord';
 import { createChannel } from './channel.ts';
 import {
+  findMissingPermissions,
+  formatMissingPermissions,
   formatPluginList,
   formatState,
   lowMemoryClientOptions,
@@ -62,17 +65,31 @@ async function main(): Promise<void> {
   await discordFiber;
   const discordService = root.discord as DiscordInternal;
 
+  const checkGuildPermissions = (guild: Guild): void => {
+    const me = guild.members.me;
+    if (!me) return;
+    const required = loader.permissions();
+    const missing = findMissingPermissions(required, me.permissions.bitfield);
+    if (missing.length === 0) return;
+    logger.warn('discord', formatMissingPermissions(guild, missing, discordService.inviteUrl(required)));
+  };
+
   let invitePrinted = false;
   root.on('discord/state', (state) => {
     channel.send({ type: 'state', state });
     if (!headless) return;
     logger.info('discord', formatState(state));
-    if (state.status === 'online' && !invitePrinted) {
+    if (state.status !== 'online') return;
+    if (!invitePrinted) {
       invitePrinted = true;
       const url = discordService.inviteUrl(loader.permissions());
       if (url) logger.info('discord', `Invite URL: ${url}`);
     }
+    for (const guild of discordService.client.guilds.cache.values()) checkGuildPermissions(guild);
   });
+  if (headless) {
+    discordService.on(Events.GuildCreate, (guild: Guild) => checkGuildPermissions(guild));
+  }
 
   const plugins = await loader.loadAll();
 

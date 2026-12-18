@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { formatPluginList, formatState, lowMemoryClientOptions, readHeadlessOptions } from '../src/headless.ts';
+import { PermissionFlagsBits } from 'discord.js';
+import {
+  findMissingPermissions,
+  formatMissingPermissions,
+  formatPluginList,
+  formatState,
+  lowMemoryClientOptions,
+  readHeadlessOptions,
+} from '../src/headless.ts';
 
 describe('readHeadlessOptions', () => {
   it('reads and trims the token and the low-memory flag', () => {
@@ -42,5 +50,25 @@ describe('formatting', () => {
       formatState({ status: 'online', user: { id: '1', tag: 'Bot#0001', avatarUrl: '' } } as never),
       'Online as Bot#0001 (1)',
     );
+  });
+});
+
+describe('findMissingPermissions', () => {
+  it('lists required permissions the bitfield lacks, ignoring unknown names', () => {
+    const granted = PermissionFlagsBits.SendMessages | PermissionFlagsBits.ViewChannel;
+    assert.deepEqual(
+      findMissingPermissions(['ViewChannel', 'SendMessages', 'ManageRoles', 'NotAPermission'], granted),
+      ['ManageRoles'],
+    );
+  });
+
+  it('treats Administrator as having everything', () => {
+    assert.deepEqual(findMissingPermissions(['ManageRoles'], PermissionFlagsBits.Administrator), []);
+  });
+
+  it('formats a warning with the invite link when available', () => {
+    const line = formatMissingPermissions({ id: '1', name: 'Test' }, ['ManageRoles'], 'https://x');
+    assert.match(line, /"Test" \(1\).*ManageRoles.*https:\/\/x/);
+    assert.match(formatMissingPermissions({ id: '1', name: 'T' }, ['A'], null), /Server Settings/);
   });
 });
