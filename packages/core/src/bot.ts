@@ -1,6 +1,12 @@
 import { Context } from 'cordis';
 import discord, { type DiscordInternal } from '@moddiscordbot/discord';
 import { createChannel } from './channel.ts';
+import {
+  formatPluginList,
+  formatState,
+  lowMemoryClientOptions,
+  readHeadlessOptions,
+} from './headless.ts';
 import { loadConfig } from './config.ts';
 import { PluginLoader } from './loader.ts';
 import { attachCordisLogger, createLogger } from './logger.ts';
@@ -43,15 +49,29 @@ async function main(): Promise<void> {
   const loader = new PluginLoader(root, paths.plugins, config, logger, { safeMode });
   loader.scan();
 
+  const headless = channel.isStandalone ? readHeadlessOptions() : null;
+  if (headless?.lowMemory) {
+    logger.info('core', 'Low-memory mode: trimming discord.js caches.');
+  }
+
   const discordFiber = root.use(discord, {
     intents: loader.intents(),
     deployCommands: !safeMode,
+    ...(headless?.lowMemory ? { clientOptions: lowMemoryClientOptions() } : {}),
   });
   await discordFiber;
   const discordService = root.discord as DiscordInternal;
 
+  let invitePrinted = false;
   root.on('discord/state', (state) => {
     channel.send({ type: 'state', state });
+    if (!headless) return;
+    logger.info('discord', formatState(state));
+    if (state.status === 'online' && !invitePrinted) {
+      invitePrinted = true;
+      const url = discordService.inviteUrl(loader.permissions());
+      if (url) logger.info('discord', `Invite URL: ${url}`);
+    }
   });
 
   const plugins = await loader.loadAll();
@@ -108,6 +128,22 @@ async function main(): Promise<void> {
     plugins,
     ...(config.invalid ? { configError: config.invalid } : {}),
   });
+
+  if (headless) {
+    // Hosting panels stop servers with SIGINT (^C) or SIGTERM.
+    process.once('SIGINT', () => void shutdown());
+    process.once('SIGTERM', () => void shutdown());
+
+    logger.info('core', formatPluginList(plugins));
+    if (headless.token) {
+      void discordService.start(headless.token).catch((err) => {
+        logger.error('discord', `Failed to start: ${formatError(err)}`);
+      });
+    } else {
+      logger.error('core', 'DISCORD_TOKEN is not set. Put it in the .env file next to the bot and restart.');
+      await shutdown();
+    }
+  }
 }
 
 await main();

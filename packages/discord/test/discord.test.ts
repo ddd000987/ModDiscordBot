@@ -220,6 +220,28 @@ describe('inviteUrl & permission bits', () => {
 });
 
 describe('DiscordPlugin lifecycle, commands, and interactions', () => {
+  it('passes extra client options through but always uses resolved intents', async () => {
+    const root = new Context();
+    let received: ClientOptions | undefined;
+    const fiber = root.use(DiscordPlugin, {
+      intents: ['GuildMessages'],
+      clientOptions: { intents: [], sweepers: { messages: { interval: 60, lifetime: 30 } } },
+      createClient: (opts) => {
+        received = opts;
+        return new FakeClient(opts) as unknown as Client;
+      },
+    });
+    await fiber;
+
+    assert.deepEqual(received?.sweepers, { messages: { interval: 60, lifetime: 30 } });
+    assert.deepEqual(
+      [...(received?.intents as number[])].sort((x, y) => x - y),
+      [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages].sort((x, y) => x - y),
+    );
+
+    await fiber.dispose();
+  });
+
   it('emits discord/state transitions on root context and handles TOKEN_MISSING', async () => {
     const root = new Context();
     const states: BotState[] = [];

@@ -94,9 +94,8 @@ export function createChannel(): HostChannel {
 
   return {
     isStandalone: true,
-    send(message) {
-      process.stdout.write(`${JSON.stringify(message)}\n`);
-    },
+    // No host to talk to: the bot logs what matters itself (see bot.ts).
+    send() {},
     onMessage() {
       return () => {};
     },

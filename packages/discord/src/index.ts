@@ -245,6 +245,7 @@ export default class DiscordPlugin extends Service implements DiscordInternal {
   private _lastDeployedJson: string | null = null;
 
   private _sessionId = 0;
+  private readonly _clientOptions: Partial<ClientOptions>;
   private _pendingStartResolve: (() => void) | null = null;
 
   constructor(ctx: Context, config: DiscordServiceConfig = { intents: [] }) {
@@ -255,6 +256,7 @@ export default class DiscordPlugin extends Service implements DiscordInternal {
     this._createClient = config.createClient ?? ((options) => new Client(options));
     this._deployDebounceMs = config.deployDebounceMs ?? DEFAULT_DEPLOY_DEBOUNCE_MS;
     this._deployCommandsEnabled = config.deployCommands ?? true;
+    this._clientOptions = config.clientOptions ?? {};
 
     const resolved = resolveIntents(config.intents ?? [], (msg) => this._logger.warn(msg));
     this._intentBits = resolved.bits;
@@ -400,7 +402,7 @@ export default class DiscordPlugin extends Service implements DiscordInternal {
   }
 
   private _buildClient(): Client {
-    const client = this._createClient({ intents: this._intentBits });
+    const client = this._createClient({ ...this._clientOptions, intents: this._intentBits });
     this._attachInternalListeners(client);
     for (const entry of this._listeners) {
       client.on(entry.event, entry.listener);

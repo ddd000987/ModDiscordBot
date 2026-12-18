@@ -1,3 +1,4 @@
+import type { ClientOptions } from 'discord.js';
 import type { BotState, DiscordService } from '@moddiscordbot/sdk';
 
 /** Config the core passes to the built-in discord plugin. */
@@ -6,6 +7,8 @@ export interface DiscordConfig {
   intents: string[];
   /** Whether to deploy slash commands to Discord. Defaults to true. */
   deployCommands?: boolean;
+  /** Extra discord.js client options (cache limits, sweepers...). `intents` is always set from `intents`. */
+  clientOptions?: Partial<ClientOptions>;
 }
 
 /** The discord service as the core sees it: the public API plus connection control. */
