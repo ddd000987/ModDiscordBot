@@ -1,0 +1,69 @@
+name: Publish server branch
+
+# Hosting panels (Pterodactyl Node.js egg with "Auto Update") run `git pull`
+# on every start. This keeps the `server` branch holding the built server
+# bundle of the latest published release, one commit per release, so those
+# pulls always fast-forward.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to publish (e.g. v0.3.0)
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: server-branch
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build server bundle
+        run: pnpm run server:build
+
+      - name: Commit bundle to the server branch
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898283+github-actions[bot]@users.noreply.github.com'
+          branch_dir="$RUNNER_TEMP/server-branch"
+          if git ls-remote --exit-code --heads origin server >/dev/null; then
+            git fetch origin server
+            git worktree add "$branch_dir" origin/server
+          else
+            git worktree add --detach "$branch_dir"
+            git -C "$branch_dir" checkout --orphan server-new
+          fi
+          # Replace everything tracked with the new bundle.
+          git -C "$branch_dir" rm -rq --ignore-unmatch .
+          cp -a apps/server/dist/server/. "$branch_dir/"
+          git -C "$branch_dir" add -A
+          if git -C "$branch_dir" diff --cached --quiet; then
+            echo "Server branch already matches $TAG."
+            exit 0
+          fi
+          git -C "$branch_dir" commit -qm "Server bundle $TAG"
+          git -C "$branch_dir" push origin HEAD:refs/heads/server

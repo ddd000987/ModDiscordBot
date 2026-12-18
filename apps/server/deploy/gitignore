@@ -1,0 +1,7 @@
+# Files the hosting server creates or you add yourself. Keeping them out of
+# git lets the panel's "git pull" update the bot without touching them.
+.env
+data/
+node_modules/
+package-lock.json
+npm-debug.log*

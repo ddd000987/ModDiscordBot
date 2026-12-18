@@ -80,6 +80,8 @@ fs.writeFileSync(
 );
 
 fs.copyFileSync(path.join(serverDir, 'deploy', '.env.example'), path.join(outDir, '.env.example'));
+// Stored without the dot so it does not apply inside this repository.
+fs.copyFileSync(path.join(serverDir, 'deploy', 'gitignore'), path.join(outDir, '.gitignore'));
 // The hosting guide travels with the bundle so it shows up in the panel's file manager.
 for (const name of ['README.md', 'README.zh-TW.md']) {
   fs.copyFileSync(path.join(serverDir, name), path.join(outDir, name));
