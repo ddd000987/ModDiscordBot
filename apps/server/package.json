@@ -8,7 +8,8 @@
     "build": "node scripts/build.mjs"
   },
   "dependencies": {
-    "@moddiscordbot/core": "workspace:*"
+    "@moddiscordbot/core": "workspace:*",
+    "@moddiscordbot/store": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
