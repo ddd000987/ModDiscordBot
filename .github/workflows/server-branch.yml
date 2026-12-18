@@ -58,7 +58,7 @@ jobs:
             git -C "$branch_dir" checkout --orphan server-new
           fi
           # Replace everything tracked with the new bundle.
-          git -C "$branch_dir" rm -rq --ignore-unmatch .
+          git -C "$branch_dir" rm -rqf --ignore-unmatch .
           cp -a apps/server/dist/server/. "$branch_dir/"
           git -C "$branch_dir" add -A
           if git -C "$branch_dir" diff --cached --quiet; then
