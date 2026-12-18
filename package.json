@@ -1,0 +1,19 @@
+{
+  "name": "moddiscordbot-server",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "cordis": "4.0.0-rc.15",
+    "discord.js": "^14.28.1",
+    "yaml": "^2.9.1",
+    "@moddiscordbot/sdk": "file:./vendor/sdk"
+  }
+}
