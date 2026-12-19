@@ -1,6 +1,6 @@
 {
   "name": "@moddiscordbot/server",
-  "version": "0.2.1",
+  "version": "0.4.0",
   "private": true,
   "description": "Headless ModDiscordBot for Linux hosting panels such as Pterodactyl.",
   "type": "module",
