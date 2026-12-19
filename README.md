@@ -96,15 +96,40 @@ After connecting, the bot checks each server and warns in the console when somet
 - **Missing permissions**: a line names the server and the missing permissions, with an invite link. Open it and authorize again; the bot stays in the server and gets the new permissions.
 - **Role order** (Roles plugin): a line names a role the bot cannot give. In Discord, open **Server Settings → Roles** and drag the bot's role above it.
 
+## Console commands
+
+While the bot is running, type commands directly into the panel's **Console** input box to manage plugins and settings without editing files by hand.
+
+| Command | Description |
+| --- | --- |
+| `help [command]` | List all commands, or show details for one command |
+| `status` | Show connection state, bot tag, and loaded plugins |
+| `invite` | Print the bot invite URL |
+| `plugins` | List installed plugins, enabled state, and runtime status |
+| `enable <id>` / `disable <id>` | Enable or disable an installed plugin (restart to apply) |
+| `config <id>` | Show a plugin's configuration fields and current values |
+| `config <id> <key> <value...>` | Set a plugin configuration value (restart to apply) |
+| `config <id> reset [key]` | Reset one key or all settings of a plugin to defaults (restart to apply) |
+| `store` | Fetch and list plugins available in the store |
+| `store install <id>` | Install a plugin (and its dependencies) and add it to `PLUGINS` in `.env` |
+| `store remove <id>` | Remove a plugin and remove it from `PLUGINS` in `.env` |
+| `language [en\|zh-TW\|system]` | Show or switch the console language immediately (persisted as `MODDISCORDBOT_LANGUAGE` in `.env`) |
+| `stop` | Gracefully stop the bot |
+
+By default, the console language follows the `MODDISCORDBOT_LANGUAGE` setting in `.env` (or the system locale when `MODDISCORDBOT_LANGUAGE` is unset or `system`, falling back to `en`). You can change it at any time with `language <code|system>` or by setting `MODDISCORDBOT_LANGUAGE=zh-TW` (or `en` / `system`) in `.env`.
+
 ## Day-to-day use
 
 | In the Windows app | On the server |
 | --- | --- |
-| Connect / Disconnect | **Start** / **Stop** in the console |
+| Connect / Disconnect | **Start** / **Stop** in the panel, or type `stop` in the console |
+| View status / Invite link | Type `status` or `invite` in the console |
 | View logs | The console, or `data/logs/bot.log` |
-| Install from the store | Add the plugin ID to `PLUGINS` in `.env` and restart |
+| Manage plugins | Type `plugins`, `enable <id>`, or `disable <id>` in the console, then restart |
+| Install / remove from the store | Type `store`, `store install <id>`, or `store remove <id>` in the console, then restart |
 | Update plugins | Restart (updates are installed automatically) |
-| Plugin settings | Most plugins are set up with slash commands in Discord; others in `data/config.yml` |
+| Plugin settings | Type `config <id>` / `config <id> <key> <value...>` in the console (or slash commands in Discord) |
+| Change language | Type `language <en\|zh-TW\|system>` in the console, or set `MODDISCORDBOT_LANGUAGE` in `.env` |
 | Safe mode | Add `MODDISCORDBOT_SAFE_MODE=1` to `.env` |
 
 ## More about plugins

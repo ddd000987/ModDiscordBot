@@ -96,15 +96,40 @@ data/             第一次啟動時建立
 - **缺少權限**：會寫出是哪個伺服器、缺哪些權限，並附上邀請連結。打開連結再授權一次就好，機器人不會被移出伺服器，只會拿到新的權限。
 - **身份組順序**（身份組插件）：會寫出機器人給不了的身份組。到 Discord 的「伺服器設定 → 身份組」，把機器人的身份組拖到那個身份組上面。
 
+## 主控台指令
+
+機器人執行時，可以直接在面板的 **Console** 輸入框輸入指令來管理插件與設定，不需要手動編輯設定檔。
+
+| 指令 | 說明 |
+| --- | --- |
+| `help [指令]` | 列出所有指令，或顯示指定指令的詳細用法 |
+| `status` | 顯示連線狀態、機器人名稱與已載入的插件 |
+| `invite` | 顯示機器人邀請連結 |
+| `plugins` | 列出已安裝的插件、啟用狀態與執行狀態 |
+| `enable <id>` / `disable <id>` | 啟用或停用已安裝的插件（重啟後生效） |
+| `config <id>` | 查看插件的設定欄位與目前的值 |
+| `config <id> <key> <值...>` | 修改插件設定值（重啟後生效） |
+| `config <id> reset [key]` | 將插件的單一項目或全部設定重設為預設值（重啟後生效） |
+| `store` | 取得並列出插件商店中可用的插件 |
+| `store install <id>` | 安裝插件（含相依插件）並自動加入 `.env` 的 `PLUGINS` |
+| `store remove <id>` | 移除插件並從 `.env` 的 `PLUGINS` 移除 |
+| `language [en\|zh-TW\|system]` | 顯示或立即切換主控台語言（會寫入 `.env` 的 `MODDISCORDBOT_LANGUAGE`） |
+| `stop` | 安全停止機器人 |
+
+主控台語言預設會依據 `.env` 裡的 `MODDISCORDBOT_LANGUAGE` 設定（未設定或設為 `system` 時跟隨系統語系，預設回退為 `en`）。隨時可以用 `language <代碼|system>` 切換，或直接在 `.env` 設定 `MODDISCORDBOT_LANGUAGE=zh-TW`（或 `en` / `system`）。
+
 ## 日常使用
 
 | Windows 版 | 託管版 |
 | --- | --- |
-| 連線／中斷連線 | Console 的「啟動」／「停止」 |
+| 連線／中斷連線 | 面板的「啟動」／「停止」，或在 Console 輸入 `stop` |
+| 查看狀態／邀請連結 | 在 Console 輸入 `status` 或 `invite` |
 | 查看記錄 | Console，或 `data/logs/bot.log` |
-| 從商店安裝插件 | 把插件 ID 加進 `.env` 的 `PLUGINS`，然後重啟 |
+| 管理插件 | 在 Console 輸入 `plugins`、`enable <id>` 或 `disable <id>`，然後重啟 |
+| 從商店安裝／移除插件 | 在 Console 輸入 `store`、`store install <id>` 或 `store remove <id>`，然後重啟 |
 | 更新插件 | 重啟（會自動更新） |
-| 插件設定 | 大部分插件在 Discord 裡用斜線指令設定，其他的改 `data/config.yml` |
+| 插件設定 | 在 Console 輸入 `config <id>` / `config <id> <key> <值...>`（或在 Discord 用斜線指令） |
+| 切換語言 | 在 Console 輸入 `language <en\|zh-TW\|system>`，或在 `.env` 設定 `MODDISCORDBOT_LANGUAGE` |
 | 安全模式 | 在 `.env` 加上 `MODDISCORDBOT_SAFE_MODE=1` |
 
 ## 插件的其他說明

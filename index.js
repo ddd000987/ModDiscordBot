@@ -227,6 +227,20 @@ function saveCachedCatalog(dataDir, catalog) {
   fs2.writeFileSync(filePath, `${JSON.stringify(catalog, null, 2)}
 `, "utf8");
 }
+function findAvailableUpdates(catalog, installed, currentApiVersion = API_VERSION) {
+  if (!catalog) return {};
+  const installedById = new Map(installed.map((p) => [p.id, p]));
+  const updates = {};
+  for (const entry of catalog.plugins) {
+    if (entry.apiVersion !== currentApiVersion) continue;
+    const local = installedById.get(entry.id);
+    if (!local || local.invalidManifest || !local.version) continue;
+    if (isNewerVersion(entry.version, local.version)) {
+      updates[entry.id] = entry.version;
+    }
+  }
+  return updates;
+}
 var StoreCatalogClient = class {
   dataDir;
   fetchFn;
@@ -333,6 +347,27 @@ function setPluginEnabledInConfig(dataDir, pluginId, enabled) {
   }
   const doc = parseExistingConfig(filePath, raw) ?? new Document({});
   doc.setIn(["plugins", pluginId, "enabled"], enabled);
+  writeFileAtomic(filePath, doc.toString());
+}
+function setPluginConfigInConfig(dataDir, pluginId, values) {
+  fs3.mkdirSync(dataDir, { recursive: true });
+  const filePath = path3.join(dataDir, CONFIG_FILE);
+  let raw = "";
+  try {
+    raw = fs3.readFileSync(filePath, "utf8");
+  } catch (err2) {
+    if (err2.code !== "ENOENT") {
+      throw err2;
+    }
+  }
+  const doc = parseExistingConfig(filePath, raw) ?? new Document({});
+  for (const [key, value] of Object.entries(values)) {
+    if (value === null) {
+      doc.deleteIn(["plugins", pluginId, "config", key]);
+    } else {
+      doc.setIn(["plugins", pluginId, "config", key], value);
+    }
+  }
   writeFileAtomic(filePath, doc.toString());
 }
 function removePluginFromConfig(dataDir, pluginId) {
@@ -843,6 +878,64 @@ function applyConfigDefaults(schema, raw) {
     }
   }
   return result;
+}
+function validateConfigValues(schema, values) {
+  const errors = {};
+  const byKey = new Map(schema.map((field) => [field.key, field]));
+  for (const key of Object.keys(values)) {
+    if (!byKey.has(key)) {
+      errors[key] = "unknown";
+    }
+  }
+  for (const field of schema) {
+    const value = values[field.key];
+    if (value === null || value === void 0) {
+      if (field.required) {
+        errors[field.key] = "required";
+      }
+      continue;
+    }
+    switch (field.type) {
+      case "string":
+      case "text": {
+        if (typeof value !== "string") {
+          errors[field.key] = "type";
+        } else if (field.required && value.trim().length === 0) {
+          errors[field.key] = "required";
+        }
+        break;
+      }
+      case "number": {
+        if (typeof value !== "number" || !Number.isFinite(value)) {
+          errors[field.key] = "type";
+        } else if (field.integer && !Number.isInteger(value)) {
+          errors[field.key] = "integer";
+        } else if (field.min !== void 0 && value < field.min) {
+          errors[field.key] = "min";
+        } else if (field.max !== void 0 && value > field.max) {
+          errors[field.key] = "max";
+        }
+        break;
+      }
+      case "boolean": {
+        if (typeof value !== "boolean") {
+          errors[field.key] = "type";
+        }
+        break;
+      }
+      case "select": {
+        if (typeof value !== "string") {
+          errors[field.key] = "type";
+        } else if (value === "" && field.required) {
+          errors[field.key] = "required";
+        } else if (!(field.options ?? []).some((opt) => opt.value === value)) {
+          errors[field.key] = "option";
+        }
+        break;
+      }
+    }
+  }
+  return errors;
 }
 
 // ../../packages/core/src/loader.ts
@@ -2408,6 +2501,744 @@ if (process.env.MODDISCORDBOT_SAFE_MODE !== "1") {
   });
 }
 
+// src/register-console.ts
+import path15 from "node:path";
+
+// ../../packages/core/src/headless-console.ts
+var registeredStarter = null;
+function setHeadlessConsole(start) {
+  registeredStarter = start;
+}
+function getHeadlessConsole() {
+  return registeredStarter;
+}
+
+// src/console.ts
+import readline from "node:readline";
+
+// src/env-file.ts
+import fs12 from "node:fs";
+import path14 from "node:path";
+import { parseEnv as parseEnv2 } from "node:util";
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+function setEnvValue(filePath, key, value) {
+  const dir = path14.dirname(filePath);
+  fs12.mkdirSync(dir, { recursive: true });
+  const newLine = `${key}=${value}`;
+  if (!fs12.existsSync(filePath)) {
+    fs12.writeFileSync(filePath, `${newLine}
+`, "utf8");
+    return;
+  }
+  const raw = fs12.readFileSync(filePath, "utf8");
+  const eol = raw.includes("\r\n") ? "\r\n" : "\n";
+  const hadTrailingNewline = raw.endsWith("\n");
+  const lines = raw.split(/\r?\n/);
+  if (hadTrailingNewline) {
+    lines.pop();
+  }
+  const pattern = new RegExp(`^\\s*${escapeRegExp(key)}\\s*=`);
+  let replaced = false;
+  for (let i2 = 0; i2 < lines.length; i2 += 1) {
+    if (pattern.test(lines[i2])) {
+      lines[i2] = newLine;
+      replaced = true;
+      break;
+    }
+  }
+  if (!replaced) {
+    if (lines.length === 1 && lines[0] === "") {
+      lines[0] = newLine;
+    } else {
+      lines.push(newLine);
+    }
+  }
+  const content = `${lines.join(eol)}${hadTrailingNewline || !replaced ? eol : ""}`;
+  fs12.writeFileSync(filePath, content, "utf8");
+}
+function updatePluginsEnv(filePath, action, pluginId) {
+  const normalizedId = pluginId.trim().toLowerCase();
+  let existingRaw;
+  if (fs12.existsSync(filePath)) {
+    const parsed = parseEnv2(fs12.readFileSync(filePath, "utf8"));
+    existingRaw = parsed.PLUGINS;
+  }
+  const ids = parsePluginList(existingRaw);
+  const index = ids.indexOf(normalizedId);
+  if (action === "add" && normalizedId && index === -1) {
+    ids.push(normalizedId);
+  } else if (action === "remove" && index !== -1) {
+    ids.splice(index, 1);
+  }
+  setEnvValue(filePath, "PLUGINS", ids.join(","));
+  return ids;
+}
+
+// src/locales.ts
+var LOCALES = { "en": { "startup.hint": 'Type "help" for available commands.', "common.restartHint": "Restart the server from the panel to apply changes.", "common.unknownCommand": 'Unknown command "{command}". Type "help" to see available commands.', "common.error": "Error: {message}", "common.pluginNotFound": 'Plugin "{id}" is not installed.', "common.yes": "yes", "common.no": "no", "common.unset": "(unset)", "common.defaultTag": "(default)", "common.enabled": "enabled", "common.disabled": "disabled", "help.header": "Available commands:", "help.footer": 'Type "help <command>" for details on a specific command.', "help.unknown": 'No help available for unknown command "{command}".', "help.usage": "Usage: {usage}", "help.cmd.help": "Show available commands or details for one command", "help.cmd.status": "Show connection state and loaded plugins", "help.cmd.invite": "Print the bot invite URL", "help.cmd.plugins": "List installed plugins and their status", "help.cmd.enable": "Enable an installed plugin", "help.cmd.disable": "Disable an installed plugin", "help.cmd.config": "View, edit, or reset a plugin's configuration", "help.cmd.store": "Browse, install, or remove plugins from the store", "help.cmd.language": "Show or change the console language", "help.cmd.stop": "Gracefully stop the bot", "help.usage.help": "help [command]", "help.usage.status": "status", "help.usage.invite": "invite", "help.usage.plugins": "plugins", "help.usage.enable": "enable <id>", "help.usage.disable": "disable <id>", "help.usage.config": "config <id> | config <id> <key> <value...> | config <id> reset [key]", "help.usage.store": "store | store install <id> | store remove <id>", "help.usage.language": "language [en|zh-TW|system]", "help.usage.stop": "stop", "status.stateOnline": "Status: online as {tag} ({id})", "status.stateError": "Status: error [{code}] {message}", "status.stateOther": "Status: {status}", "status.pluginsHeader": "Loaded plugins:", "status.noPlugins": "Loaded plugins: (none)", "invite.url": "Invite URL: {url}", "invite.notConnected": "Not connected yet. Wait for the bot to come online and try again.", "plugins.empty": "No plugins installed.", "plugins.header": "Installed plugins:", "plugins.item": "  {id}@{version} [{enabled} / {state}] - {name}", "plugins.itemError": "    error: {error}", "plugins.enabled": 'Plugin "{id}" enabled.', "plugins.disabled": 'Plugin "{id}" disabled.', "config.header": "Configuration for {id} ({name}):", "config.note": "Note: {note}", "config.noSchema": 'Plugin "{id}" has no configurable settings.', "config.invalidManifest": 'Plugin "{id}" has an invalid manifest and cannot be configured.', "config.unknownKey": 'Unknown config key "{key}" for plugin "{id}".', "config.updated": "Updated {id}.{key} = {value}.", "config.resetKey": "Reset {id}.{key} to default.", "config.resetAll": 'Reset all settings for "{id}" to defaults.', "config.validationFailed": 'Invalid value for "{key}": {reason}', "config.err.type": "expected a {type} value", "config.err.required": "value is required", "config.err.min": "must be at least {min}", "config.err.max": "must be at most {max}", "config.err.integer": "must be a whole number", "config.err.option": "must be one of: {options}", "config.err.unknown": "unknown config key", "config.meta.required": "required", "config.meta.integer": "integer", "config.meta.min": "min: {min}", "config.meta.max": "max: {max}", "config.meta.options": "options: {options}", "store.fetching": "Fetching plugin store catalog...", "store.fetchFailed": "Failed to fetch store catalog: {error}", "store.usingCache": "Warning: could not reach store ({error}); showing cached catalog.", "store.empty": "No plugins found in the store.", "store.header": "Store plugins:", "store.statusInstalled": "installed", "store.statusUpdate": "update available: {current} -> {latest}", "store.statusAvailable": "available", "store.installed": "Installed: {plugins}.", "store.removed": 'Removed plugin "{id}".', "store.removeBlocked": 'Cannot remove "{id}" because it is required by: {dependents}.', "store.invalidSubcommand": 'Unknown store subcommand "{sub}". Usage: {usage}', "language.current": "Current language: {current} (setting: {setting})", "language.available": "Available: {available}", "language.changed": "Console language set to {current} (saved MODDISCORDBOT_LANGUAGE={setting} in .env).", "language.invalid": 'Unsupported language "{code}". Available: {available}', "stop.stopping": "Stopping bot..." }, "zh-TW": { "startup.hint": '\u8F38\u5165 "help" \u67E5\u770B\u53EF\u7528\u6307\u4EE4\u3002', "common.restartHint": "\u8ACB\u5F9E\u9762\u677F\u91CD\u65B0\u555F\u52D5\u4F3A\u670D\u5668\u4EE5\u5957\u7528\u8B8A\u66F4\u3002", "common.unknownCommand": '\u672A\u77E5\u6307\u4EE4 "{command}"\u3002\u8F38\u5165 "help" \u67E5\u770B\u53EF\u7528\u6307\u4EE4\u3002', "common.error": "\u932F\u8AA4\uFF1A{message}", "common.pluginNotFound": '\u5C1A\u672A\u5B89\u88DD\u63D2\u4EF6 "{id}"\u3002', "common.yes": "\u662F", "common.no": "\u5426", "common.unset": "\uFF08\u672A\u8A2D\u5B9A\uFF09", "common.defaultTag": "\uFF08\u9810\u8A2D\uFF09", "common.enabled": "\u5DF2\u555F\u7528", "common.disabled": "\u5DF2\u505C\u7528", "help.header": "\u53EF\u7528\u6307\u4EE4\uFF1A", "help.footer": '\u8F38\u5165 "help <\u6307\u4EE4>" \u67E5\u770B\u7279\u5B9A\u6307\u4EE4\u7684\u8AAA\u660E\u3002', "help.unknown": '\u627E\u4E0D\u5230\u672A\u77E5\u6307\u4EE4 "{command}" \u7684\u8AAA\u660E\u3002', "help.usage": "\u7528\u6CD5\uFF1A{usage}", "help.cmd.help": "\u986F\u793A\u53EF\u7528\u6307\u4EE4\u6216\u7279\u5B9A\u6307\u4EE4\u7684\u8AAA\u660E", "help.cmd.status": "\u986F\u793A\u9023\u7DDA\u72C0\u614B\u8207\u5DF2\u8F09\u5165\u7684\u63D2\u4EF6", "help.cmd.invite": "\u986F\u793A\u6A5F\u5668\u4EBA\u9080\u8ACB\u9023\u7D50", "help.cmd.plugins": "\u5217\u51FA\u5DF2\u5B89\u88DD\u7684\u63D2\u4EF6\u8207\u72C0\u614B", "help.cmd.enable": "\u555F\u7528\u5DF2\u5B89\u88DD\u7684\u63D2\u4EF6", "help.cmd.disable": "\u505C\u7528\u5DF2\u5B89\u88DD\u7684\u63D2\u4EF6", "help.cmd.config": "\u67E5\u770B\u3001\u4FEE\u6539\u6216\u91CD\u8A2D\u63D2\u4EF6\u8A2D\u5B9A", "help.cmd.store": "\u700F\u89BD\u3001\u5B89\u88DD\u6216\u79FB\u9664\u5546\u5E97\u63D2\u4EF6", "help.cmd.language": "\u986F\u793A\u6216\u5207\u63DB\u4E3B\u63A7\u53F0\u8A9E\u8A00", "help.cmd.stop": "\u5B89\u5168\u505C\u6B62\u6A5F\u5668\u4EBA", "help.usage.help": "help [\u6307\u4EE4]", "help.usage.status": "status", "help.usage.invite": "invite", "help.usage.plugins": "plugins", "help.usage.enable": "enable <id>", "help.usage.disable": "disable <id>", "help.usage.config": "config <id> | config <id> <key> <\u503C...> | config <id> reset [key]", "help.usage.store": "store | store install <id> | store remove <id>", "help.usage.language": "language [en|zh-TW|system]", "help.usage.stop": "stop", "status.stateOnline": "\u72C0\u614B\uFF1A\u5DF2\u4E0A\u7DDA\uFF0C\u8EAB\u5206\u70BA {tag} ({id})", "status.stateError": "\u72C0\u614B\uFF1A\u932F\u8AA4 [{code}] {message}", "status.stateOther": "\u72C0\u614B\uFF1A{status}", "status.pluginsHeader": "\u5DF2\u8F09\u5165\u7684\u63D2\u4EF6\uFF1A", "status.noPlugins": "\u5DF2\u8F09\u5165\u7684\u63D2\u4EF6\uFF1A\uFF08\u7121\uFF09", "invite.url": "\u9080\u8ACB\u9023\u7D50\uFF1A{url}", "invite.notConnected": "\u5C1A\u672A\u9023\u7DDA\uFF0C\u8ACB\u7B49\u5F85\u6A5F\u5668\u4EBA\u4E0A\u7DDA\u5F8C\u518D\u8A66\u3002", "plugins.empty": "\u5C1A\u672A\u5B89\u88DD\u4EFB\u4F55\u63D2\u4EF6\u3002", "plugins.header": "\u5DF2\u5B89\u88DD\u7684\u63D2\u4EF6\uFF1A", "plugins.item": "  {id}@{version} [{enabled} / {state}] - {name}", "plugins.itemError": "    \u932F\u8AA4\uFF1A{error}", "plugins.enabled": '\u5DF2\u555F\u7528\u63D2\u4EF6 "{id}"\u3002', "plugins.disabled": '\u5DF2\u505C\u7528\u63D2\u4EF6 "{id}"\u3002', "config.header": "{id}\uFF08{name}\uFF09\u7684\u8A2D\u5B9A\uFF1A", "config.note": "\u8AAA\u660E\uFF1A{note}", "config.noSchema": '\u63D2\u4EF6 "{id}" \u6C92\u6709\u53EF\u8ABF\u6574\u7684\u8A2D\u5B9A\u9805\u76EE\u3002', "config.invalidManifest": '\u63D2\u4EF6 "{id}" \u7684 manifest \u7121\u6548\uFF0C\u7121\u6CD5\u8A2D\u5B9A\u3002', "config.unknownKey": '\u63D2\u4EF6 "{id}" \u6C92\u6709\u540D\u70BA "{key}" \u7684\u8A2D\u5B9A\u9805\u76EE\u3002', "config.updated": "\u5DF2\u66F4\u65B0 {id}.{key} = {value}\u3002", "config.resetKey": "\u5DF2\u5C07 {id}.{key} \u91CD\u8A2D\u70BA\u9810\u8A2D\u503C\u3002", "config.resetAll": '\u5DF2\u5C07\u63D2\u4EF6 "{id}" \u7684\u6240\u6709\u8A2D\u5B9A\u91CD\u8A2D\u70BA\u9810\u8A2D\u503C\u3002', "config.validationFailed": '"{key}" \u7684\u503C\u7121\u6548\uFF1A{reason}', "config.err.type": "\u9700\u8981 {type} \u985E\u578B\u7684\u503C", "config.err.required": "\u6B64\u6B04\u4F4D\u70BA\u5FC5\u586B", "config.err.min": "\u6578\u503C\u4E0D\u53EF\u5C0F\u65BC {min}", "config.err.max": "\u6578\u503C\u4E0D\u53EF\u5927\u65BC {max}", "config.err.integer": "\u5FC5\u9808\u70BA\u6574\u6578", "config.err.option": "\u5FC5\u9808\u70BA\u4EE5\u4E0B\u9078\u9805\u4E4B\u4E00\uFF1A{options}", "config.err.unknown": "\u672A\u77E5\u7684\u8A2D\u5B9A\u9805\u76EE", "config.meta.required": "\u5FC5\u586B", "config.meta.integer": "\u6574\u6578", "config.meta.min": "\u6700\u5C0F\u503C\uFF1A{min}", "config.meta.max": "\u6700\u5927\u503C\uFF1A{max}", "config.meta.options": "\u9078\u9805\uFF1A{options}", "store.fetching": "\u6B63\u5728\u53D6\u5F97\u63D2\u4EF6\u5546\u5E97\u76EE\u9304...", "store.fetchFailed": "\u7121\u6CD5\u53D6\u5F97\u63D2\u4EF6\u5546\u5E97\u76EE\u9304\uFF1A{error}", "store.usingCache": "\u8B66\u544A\uFF1A\u7121\u6CD5\u9023\u7DDA\u81F3\u5546\u5E97\uFF08{error}\uFF09\uFF1B\u6539\u7528\u5FEB\u53D6\u76EE\u9304\u3002", "store.empty": "\u5546\u5E97\u4E2D\u6C92\u6709\u4EFB\u4F55\u63D2\u4EF6\u3002", "store.header": "\u5546\u5E97\u63D2\u4EF6\uFF1A", "store.statusInstalled": "\u5DF2\u5B89\u88DD", "store.statusUpdate": "\u53EF\u66F4\u65B0\uFF1A{current} -> {latest}", "store.statusAvailable": "\u53EF\u5B89\u88DD", "store.installed": "\u5DF2\u5B89\u88DD\uFF1A{plugins}\u3002", "store.removed": '\u5DF2\u79FB\u9664\u63D2\u4EF6 "{id}"\u3002', "store.removeBlocked": '\u7121\u6CD5\u79FB\u9664 "{id}"\uFF0C\u4EE5\u4E0B\u63D2\u4EF6\u4F9D\u8CF4\u5B83\uFF1A{dependents}\u3002', "store.invalidSubcommand": '\u672A\u77E5\u7684 store \u5B50\u6307\u4EE4 "{sub}"\u3002\u7528\u6CD5\uFF1A{usage}', "language.current": "\u76EE\u524D\u8A9E\u8A00\uFF1A{current}\uFF08\u8A2D\u5B9A\u503C\uFF1A{setting}\uFF09", "language.available": "\u53EF\u7528\u9078\u9805\uFF1A{available}", "language.changed": "\u4E3B\u63A7\u53F0\u8A9E\u8A00\u5DF2\u5207\u63DB\u70BA {current}\uFF08\u5DF2\u5BEB\u5165 .env\uFF1AMODDISCORDBOT_LANGUAGE={setting}\uFF09\u3002", "language.invalid": '\u4E0D\u652F\u63F4\u7684\u8A9E\u8A00 "{code}"\u3002\u53EF\u7528\u9078\u9805\uFF1A{available}', "stop.stopping": "\u6B63\u5728\u505C\u6B62\u6A5F\u5668\u4EBA..." } };
+
+// src/i18n.ts
+var FALLBACK_LANGUAGE = "en";
+function normalizePosixLocale(raw) {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const withoutEncoding = trimmed.split(".")[0].split("@")[0].trim();
+  if (!withoutEncoding) return null;
+  const upper = withoutEncoding.toUpperCase();
+  if (upper === "C" || upper === "POSIX") return null;
+  return withoutEncoding.replaceAll("_", "-");
+}
+function matchLanguage(locale, available) {
+  if (!locale) return null;
+  const trimmed = locale.trim();
+  if (!trimmed) return null;
+  const exact = available.find((lang) => lang.toLowerCase() === trimmed.toLowerCase());
+  if (exact) return exact;
+  const lower = trimmed.toLowerCase().replaceAll("_", "-");
+  if (/^zh-(tw|hk|mo|hant)(-|$)/.test(lower)) {
+    const zhTw = available.find((lang) => lang.toLowerCase() === "zh-tw");
+    if (zhTw) return zhTw;
+  }
+  const base = lower.split("-")[0];
+  if (base && base !== "zh") {
+    const baseMatch = available.find((lang) => lang.toLowerCase() === base);
+    if (baseMatch) return baseMatch;
+  }
+  return null;
+}
+function detectLanguage(preferredLocales, available) {
+  for (const locale of preferredLocales) {
+    const matched = matchLanguage(locale, available);
+    if (matched) return matched;
+  }
+  return available.includes(FALLBACK_LANGUAGE) ? FALLBACK_LANGUAGE : available[0] ?? FALLBACK_LANGUAGE;
+}
+function getAvailableLanguages(locales = LOCALES) {
+  const keys = Object.keys(locales);
+  keys.sort((a, b) => {
+    if (a === FALLBACK_LANGUAGE) return -1;
+    if (b === FALLBACK_LANGUAGE) return 1;
+    return a.localeCompare(b);
+  });
+  return keys;
+}
+function resolveConsoleLanguage(env = process.env, available = getAvailableLanguages(), intlLocale = Intl.DateTimeFormat().resolvedOptions().locale) {
+  const rawSetting = env.MODDISCORDBOT_LANGUAGE?.trim();
+  if (rawSetting && rawSetting.toLowerCase() !== "system") {
+    const matched = matchLanguage(normalizePosixLocale(rawSetting) ?? rawSetting, available);
+    if (matched) {
+      return { language: matched, setting: matched };
+    }
+  }
+  const candidates = [
+    normalizePosixLocale(env.LC_ALL),
+    normalizePosixLocale(env.LC_MESSAGES),
+    normalizePosixLocale(env.LANG),
+    intlLocale
+  ];
+  return {
+    language: detectLanguage(candidates, available),
+    setting: "system"
+  };
+}
+function pickLocalizedText(text, language) {
+  const keys = Object.keys(text);
+  const matched = matchLanguage(language, keys);
+  if (matched && text[matched]) {
+    return text[matched];
+  }
+  return text.en;
+}
+function translate(language, key, vars, locales = LOCALES) {
+  const available = getAvailableLanguages(locales);
+  const resolved = matchLanguage(language, available) ?? FALLBACK_LANGUAGE;
+  const template = locales[resolved]?.[key] ?? locales[FALLBACK_LANGUAGE]?.[key] ?? key;
+  if (!vars) return template;
+  return template.replace(
+    /\{(\w+)\}/g,
+    (all, name) => name in vars ? String(vars[name]) : all
+  );
+}
+
+// src/console.ts
+var COMMAND_NAMES = [
+  "help",
+  "status",
+  "invite",
+  "plugins",
+  "enable",
+  "disable",
+  "config",
+  "store",
+  "language",
+  "stop"
+];
+function parseConfigFieldValue(field, raw) {
+  switch (field.type) {
+    case "string":
+    case "text":
+    case "select":
+      return { ok: true, value: raw };
+    case "number": {
+      const trimmed = raw.trim();
+      if (trimmed.length === 0) return { ok: false, errorCode: "type" };
+      const num = Number(trimmed);
+      if (!Number.isFinite(num)) return { ok: false, errorCode: "type" };
+      return { ok: true, value: num };
+    }
+    case "boolean": {
+      const lower = raw.trim().toLowerCase();
+      if (lower === "true" || lower === "on" || lower === "yes" || lower === "1") {
+        return { ok: true, value: true };
+      }
+      if (lower === "false" || lower === "off" || lower === "no" || lower === "0") {
+        return { ok: true, value: false };
+      }
+      return { ok: false, errorCode: "type" };
+    }
+  }
+}
+function splitHeadAndRest(input, count) {
+  const trimmed = input.trim();
+  const head = [];
+  let idx = 0;
+  while (head.length < count && idx < trimmed.length) {
+    while (idx < trimmed.length && /\s/.test(trimmed[idx])) idx += 1;
+    if (idx >= trimmed.length) break;
+    const start = idx;
+    while (idx < trimmed.length && !/\s/.test(trimmed[idx])) idx += 1;
+    head.push(trimmed.slice(start, idx));
+  }
+  while (idx < trimmed.length && /\s/.test(trimmed[idx])) idx += 1;
+  return { head, rest: trimmed.slice(idx) };
+}
+function isCommandName(value) {
+  return COMMAND_NAMES.includes(value);
+}
+function formatValidationReason(lang, field, errorCode) {
+  switch (errorCode) {
+    case "type":
+      return translate(lang, "config.err.type", { type: field?.type ?? "valid" });
+    case "required":
+      return translate(lang, "config.err.required");
+    case "min":
+      return translate(lang, "config.err.min", { min: field?.min ?? 0 });
+    case "max":
+      return translate(lang, "config.err.max", { max: field?.max ?? 0 });
+    case "integer":
+      return translate(lang, "config.err.integer");
+    case "option":
+      return translate(lang, "config.err.option", {
+        options: (field?.options ?? []).map((o) => o.value).join(", ")
+      });
+    default:
+      return translate(lang, "config.err.unknown");
+  }
+}
+function formatConfigValue(value, lang) {
+  if (value === void 0 || value === null) {
+    return translate(lang, "common.unset");
+  }
+  if (typeof value === "boolean") {
+    return value ? "true" : "false";
+  }
+  return String(value);
+}
+function createConsoleDispatcher(options) {
+  const {
+    api,
+    dataDir,
+    envFilePath,
+    env = process.env,
+    output = process.stdout,
+    fetchFn = globalThis.fetch,
+    intlLocale
+  } = options;
+  const availableLanguages = getAvailableLanguages();
+  let langState = resolveConsoleLanguage(env, availableLanguages, intlLocale);
+  const t = (key, vars) => translate(langState.language, key, vars);
+  const writeLine = (text) => {
+    output.write(`${text}
+`);
+  };
+  const getStoreUrl = () => env.STORE_URL?.trim() || DEFAULT_STORE_URL;
+  const catalogClient = new StoreCatalogClient({
+    dataDir,
+    fetchFn,
+    onLog: () => {
+    }
+  });
+  const installer = new PluginInstaller({
+    dataDir,
+    fetchFn
+  });
+  const handleHelp = (args) => {
+    const target = args[0]?.toLowerCase();
+    if (target) {
+      if (!isCommandName(target)) {
+        writeLine(t("help.unknown", { command: args[0] }));
+        return;
+      }
+      writeLine(t(`help.cmd.${target}`));
+      writeLine(t("help.usage", { usage: t(`help.usage.${target}`) }));
+      return;
+    }
+    writeLine(t("help.header"));
+    const width = Math.max(...COMMAND_NAMES.map((c) => c.length)) + 2;
+    for (const cmd of COMMAND_NAMES) {
+      writeLine(`  ${cmd.padEnd(width)}${t(`help.cmd.${cmd}`)}`);
+    }
+    writeLine(t("help.footer"));
+  };
+  const handleStatus = () => {
+    const state = api.getState();
+    if (state.status === "online" && state.user) {
+      writeLine(t("status.stateOnline", { tag: state.user.tag, id: state.user.id }));
+    } else if (state.status === "error" && state.error) {
+      writeLine(t("status.stateError", { code: state.error.code, message: state.error.message }));
+    } else {
+      writeLine(t("status.stateOther", { status: state.status }));
+    }
+    const plugins = api.getPlugins();
+    if (plugins.length === 0) {
+      writeLine(t("status.noPlugins"));
+      return;
+    }
+    writeLine(t("status.pluginsHeader"));
+    for (const p of plugins) {
+      const detail = p.error ? ` - ${p.error}` : "";
+      writeLine(`  - ${p.id}@${p.version} [${p.state}]${detail}`);
+    }
+  };
+  const handleInvite = () => {
+    const url = api.getInviteUrl();
+    if (!url) {
+      writeLine(t("invite.notConnected"));
+      return;
+    }
+    writeLine(t("invite.url", { url }));
+  };
+  const handlePlugins = () => {
+    const installed = listInstalledPlugins(dataDir, api.getPlugins());
+    if (installed.length === 0) {
+      writeLine(t("plugins.empty"));
+      return;
+    }
+    writeLine(t("plugins.header"));
+    for (const plugin of installed) {
+      const enabledLabel = plugin.enabled ? t("common.enabled") : t("common.disabled");
+      const name = pickLocalizedText(plugin.name, langState.language);
+      writeLine(
+        t("plugins.item", {
+          id: plugin.id,
+          version: plugin.version || "?",
+          enabled: enabledLabel,
+          state: plugin.state,
+          name
+        })
+      );
+      if (plugin.error) {
+        writeLine(t("plugins.itemError", { error: plugin.error }));
+      }
+    }
+  };
+  const handleEnableDisable = (args, enabled) => {
+    const id = args[0]?.trim().toLowerCase();
+    if (!id) {
+      writeLine(t("help.usage", { usage: t(enabled ? "help.usage.enable" : "help.usage.disable") }));
+      return;
+    }
+    const installed = listInstalledPlugins(dataDir, api.getPlugins());
+    if (!installed.some((p) => p.id === id)) {
+      writeLine(t("common.pluginNotFound", { id }));
+      return;
+    }
+    setPluginEnabledInConfig(dataDir, id, enabled);
+    writeLine(t(enabled ? "plugins.enabled" : "plugins.disabled", { id }));
+    writeLine(t("common.restartHint"));
+  };
+  const handleConfig = (rawRest) => {
+    const { head, rest } = splitHeadAndRest(rawRest, 2);
+    const id = head[0]?.toLowerCase();
+    if (!id) {
+      writeLine(t("help.usage", { usage: t("help.usage.config") }));
+      return;
+    }
+    const installed = listInstalledPlugins(dataDir, api.getPlugins());
+    const plugin = installed.find((p) => p.id === id);
+    if (!plugin) {
+      writeLine(t("common.pluginNotFound", { id }));
+      return;
+    }
+    if (plugin.invalidManifest) {
+      writeLine(t("config.invalidManifest", { id }));
+      return;
+    }
+    const schema = plugin.configSchema ?? [];
+    const sub = head[1];
+    if (!sub) {
+      const pluginName = pickLocalizedText(plugin.name, langState.language);
+      writeLine(t("config.header", { id: plugin.id, name: pluginName }));
+      if (plugin.settingsNote) {
+        writeLine(t("config.note", { note: pickLocalizedText(plugin.settingsNote, langState.language) }));
+      }
+      if (schema.length === 0) {
+        writeLine(t("config.noSchema", { id: plugin.id }));
+        return;
+      }
+      for (const field2 of schema) {
+        const hasConfigured = Object.prototype.hasOwnProperty.call(plugin.config, field2.key);
+        const currentValue = hasConfigured ? plugin.config[field2.key] : field2.default;
+        const formattedValue = formatConfigValue(currentValue, langState.language);
+        const defaultSuffix = !hasConfigured && field2.default !== void 0 ? ` ${t("common.defaultTag")}` : "";
+        const meta = [field2.type];
+        if (field2.required) meta.push(t("config.meta.required"));
+        if (field2.integer) meta.push(t("config.meta.integer"));
+        if (field2.min !== void 0) meta.push(t("config.meta.min", { min: field2.min }));
+        if (field2.max !== void 0) meta.push(t("config.meta.max", { max: field2.max }));
+        if (field2.options && field2.options.length > 0) {
+          const opts = field2.options.map((o) => {
+            const label2 = pickLocalizedText(o.label, langState.language);
+            return label2 && label2 !== o.value ? `${o.value} (${label2})` : o.value;
+          }).join(", ");
+          meta.push(t("config.meta.options", { options: opts }));
+        }
+        writeLine(`  ${field2.key} = ${formattedValue}${defaultSuffix} [${meta.join("; ")}]`);
+        const label = pickLocalizedText(field2.label, langState.language);
+        const desc = field2.description ? pickLocalizedText(field2.description, langState.language) : "";
+        if (desc) {
+          writeLine(`    ${label}: ${desc}`);
+        } else if (label) {
+          writeLine(`    ${label}`);
+        }
+      }
+      return;
+    }
+    if (schema.length === 0) {
+      if (plugin.settingsNote) {
+        writeLine(t("config.note", { note: pickLocalizedText(plugin.settingsNote, langState.language) }));
+      }
+      writeLine(t("config.noSchema", { id: plugin.id }));
+      return;
+    }
+    if (sub.toLowerCase() === "reset") {
+      const targetKey = rest.trim();
+      if (targetKey) {
+        const field2 = schema.find((f) => f.key === targetKey);
+        if (!field2) {
+          writeLine(t("config.unknownKey", { id: plugin.id, key: targetKey }));
+          return;
+        }
+        setPluginConfigInConfig(dataDir, plugin.id, { [targetKey]: null });
+        writeLine(t("config.resetKey", { id: plugin.id, key: targetKey }));
+        writeLine(t("common.restartHint"));
+        return;
+      }
+      const resetValues = {};
+      for (const field2 of schema) {
+        resetValues[field2.key] = null;
+      }
+      for (const existingKey of Object.keys(plugin.config)) {
+        resetValues[existingKey] = null;
+      }
+      setPluginConfigInConfig(dataDir, plugin.id, resetValues);
+      writeLine(t("config.resetAll", { id: plugin.id }));
+      writeLine(t("common.restartHint"));
+      return;
+    }
+    const key = sub;
+    if (rest.length === 0) {
+      writeLine(t("help.usage", { usage: t("help.usage.config") }));
+      return;
+    }
+    const field = schema.find((f) => f.key === key);
+    if (!field) {
+      writeLine(t("config.unknownKey", { id: plugin.id, key }));
+      return;
+    }
+    const parsed = parseConfigFieldValue(field, rest);
+    if (!parsed.ok) {
+      writeLine(
+        t("config.validationFailed", {
+          key,
+          reason: formatValidationReason(langState.language, field, parsed.errorCode)
+        })
+      );
+      return;
+    }
+    const existingKnown = {};
+    for (const f of schema) {
+      if (Object.prototype.hasOwnProperty.call(plugin.config, f.key)) {
+        existingKnown[f.key] = plugin.config[f.key];
+      }
+    }
+    const merged = {
+      ...applyConfigDefaults(schema, existingKnown),
+      [key]: parsed.value
+    };
+    const errors = validateConfigValues(schema, merged);
+    const errorEntries = Object.entries(errors);
+    if (errorEntries.length > 0) {
+      const fieldByKey = new Map(schema.map((f) => [f.key, f]));
+      for (const [errKey, errCode] of errorEntries) {
+        writeLine(
+          t("config.validationFailed", {
+            key: errKey,
+            reason: formatValidationReason(langState.language, fieldByKey.get(errKey), errCode)
+          })
+        );
+      }
+      return;
+    }
+    setPluginConfigInConfig(dataDir, plugin.id, { [key]: parsed.value });
+    writeLine(
+      t("config.updated", {
+        id: plugin.id,
+        key,
+        value: formatConfigValue(parsed.value, langState.language)
+      })
+    );
+    writeLine(t("common.restartHint"));
+  };
+  const handleStore = async (args) => {
+    const sub = args[0]?.toLowerCase();
+    if (!sub) {
+      writeLine(t("store.fetching"));
+      const { catalog, fromCache, error } = await catalogClient.fetch(getStoreUrl());
+      if (!catalog) {
+        writeLine(t("store.fetchFailed", { error: error ?? "unknown error" }));
+        return;
+      }
+      if (error && fromCache) {
+        writeLine(t("store.usingCache", { error }));
+      }
+      if (catalog.plugins.length === 0) {
+        writeLine(t("store.empty"));
+        return;
+      }
+      const installed = listInstalledPlugins(dataDir, api.getPlugins());
+      const installedById = new Map(installed.map((p) => [p.id, p]));
+      const updates = findAvailableUpdates(catalog, installed);
+      writeLine(t("store.header"));
+      for (const entry of catalog.plugins) {
+        const local = installedById.get(entry.id);
+        let status;
+        if (updates[entry.id] && local) {
+          status = t("store.statusUpdate", { current: local.version, latest: entry.version });
+        } else if (local) {
+          status = t("store.statusInstalled");
+        } else {
+          status = t("store.statusAvailable");
+        }
+        const desc = pickLocalizedText(entry.description, langState.language);
+        writeLine(`  ${entry.id}@${entry.version} [${status}] - ${desc}`);
+      }
+      return;
+    }
+    if (sub === "install") {
+      const id = args[1]?.trim().toLowerCase();
+      if (!id) {
+        writeLine(t("help.usage", { usage: t("help.usage.store") }));
+        return;
+      }
+      writeLine(t("store.fetching"));
+      const { catalog, fromCache, error } = await catalogClient.fetch(getStoreUrl());
+      if (!catalog) {
+        writeLine(t("store.fetchFailed", { error: error ?? "unknown error" }));
+        return;
+      }
+      if (error && fromCache) {
+        writeLine(t("store.usingCache", { error }));
+      }
+      const result = await installer.install(id, catalog);
+      const updatedIds = updatePluginsEnv(envFilePath, "add", id);
+      env.PLUGINS = updatedIds.join(",");
+      writeLine(t("store.installed", { plugins: result.installed.join(", ") }));
+      writeLine(t("common.restartHint"));
+      return;
+    }
+    if (sub === "remove") {
+      const id = args[1]?.trim().toLowerCase();
+      if (!id) {
+        writeLine(t("help.usage", { usage: t("help.usage.store") }));
+        return;
+      }
+      try {
+        await installer.remove(id);
+      } catch (err2) {
+        if (err2 instanceof StoreError && err2.code === "IN_USE" && err2.dependents?.length) {
+          writeLine(
+            t("store.removeBlocked", {
+              id,
+              dependents: err2.dependents.join(", ")
+            })
+          );
+          return;
+        }
+        throw err2;
+      }
+      const updatedIds = updatePluginsEnv(envFilePath, "remove", id);
+      env.PLUGINS = updatedIds.join(",");
+      writeLine(t("store.removed", { id }));
+      writeLine(t("common.restartHint"));
+      return;
+    }
+    writeLine(t("store.invalidSubcommand", { sub: args[0], usage: t("help.usage.store") }));
+  };
+  const handleLanguage = (args) => {
+    const choices = [...availableLanguages, "system"];
+    const rawCode = args[0]?.trim();
+    if (!rawCode) {
+      writeLine(
+        t("language.current", {
+          current: langState.language,
+          setting: langState.setting
+        })
+      );
+      writeLine(t("language.available", { available: choices.join(", ") }));
+      return;
+    }
+    if (rawCode.toLowerCase() === "system") {
+      env.MODDISCORDBOT_LANGUAGE = "system";
+      setEnvValue(envFilePath, "MODDISCORDBOT_LANGUAGE", "system");
+      langState = resolveConsoleLanguage(env, availableLanguages, intlLocale);
+      writeLine(
+        t("language.changed", {
+          current: langState.language,
+          setting: "system"
+        })
+      );
+      return;
+    }
+    const matched = matchLanguage(rawCode, availableLanguages);
+    if (!matched) {
+      writeLine(
+        t("language.invalid", {
+          code: rawCode,
+          available: choices.join(", ")
+        })
+      );
+      return;
+    }
+    env.MODDISCORDBOT_LANGUAGE = matched;
+    setEnvValue(envFilePath, "MODDISCORDBOT_LANGUAGE", matched);
+    langState = { language: matched, setting: matched };
+    writeLine(
+      t("language.changed", {
+        current: langState.language,
+        setting: matched
+      })
+    );
+  };
+  const executeLine = async (line) => {
+    const trimmed = line.trim();
+    if (!trimmed) return;
+    const { head, rest } = splitHeadAndRest(trimmed, 1);
+    const cmd = head[0]?.toLowerCase() ?? "";
+    const tokens = rest ? rest.split(/\s+/) : [];
+    try {
+      switch (cmd) {
+        case "help":
+          handleHelp(tokens);
+          break;
+        case "status":
+          handleStatus();
+          break;
+        case "invite":
+          handleInvite();
+          break;
+        case "plugins":
+          handlePlugins();
+          break;
+        case "enable":
+          handleEnableDisable(tokens, true);
+          break;
+        case "disable":
+          handleEnableDisable(tokens, false);
+          break;
+        case "config":
+          handleConfig(rest);
+          break;
+        case "store":
+          await handleStore(tokens);
+          break;
+        case "language":
+          handleLanguage(tokens);
+          break;
+        case "stop":
+          writeLine(t("stop.stopping"));
+          await api.shutdown();
+          break;
+        default:
+          writeLine(t("common.unknownCommand", { command: head[0] }));
+          break;
+      }
+    } catch (err2) {
+      const message = err2 instanceof Error ? err2.message : String(err2);
+      writeLine(t("common.error", { message }));
+    }
+  };
+  return {
+    executeLine,
+    getLanguage: () => langState.language
+  };
+}
+function startHeadlessConsole(options) {
+  const input = options.input ?? process.stdin;
+  const output = options.output ?? process.stdout;
+  const dispatcher = createConsoleDispatcher(options);
+  if (!input.readable || input.readableEnded) {
+    return {
+      executeLine: dispatcher.executeLine,
+      getLanguage: dispatcher.getLanguage,
+      close: () => {
+      }
+    };
+  }
+  output.write(`${translate(dispatcher.getLanguage(), "startup.hint")}
+`);
+  const rl = readline.createInterface({
+    input,
+    terminal: false
+  });
+  let queue = Promise.resolve();
+  let closed = false;
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    rl.close();
+  };
+  rl.on("line", (line) => {
+    queue = queue.then(
+      () => dispatcher.executeLine(line),
+      () => dispatcher.executeLine(line)
+    );
+  });
+  rl.on("close", () => {
+    closed = true;
+  });
+  input.on("error", () => {
+    close();
+  });
+  return {
+    executeLine: dispatcher.executeLine,
+    getLanguage: dispatcher.getLanguage,
+    close
+  };
+}
+
+// src/register-console.ts
+setHeadlessConsole((api) => {
+  startHeadlessConsole({
+    api,
+    dataDir: process.env.MODDISCORDBOT_DATA,
+    envFilePath: path15.join(import.meta.dirname, ".env")
+  });
+});
+
 // ../../packages/core/src/bot.ts
 import { Context as Context2 } from "cordis";
 import { Events as Events2 } from "discord.js";
@@ -2962,8 +3793,10 @@ async function main() {
     if (missing.length === 0) return;
     logger.warn("discord", formatMissingPermissions(guild, missing, discordService.inviteUrl(required)));
   };
+  let currentState = discordService.state;
   let invitePrinted = false;
   root.on("discord/state", (state) => {
+    currentState = state;
     channel.send({ type: "state", state });
     if (!headless) return;
     logger.info("discord", formatState(state));
@@ -3033,6 +3866,15 @@ async function main() {
     process.once("SIGTERM", () => void shutdown());
     logger.info("core", formatPluginList(plugins));
     if (headless.token) {
+      const startConsole = getHeadlessConsole();
+      if (startConsole) {
+        startConsole({
+          getState: () => currentState,
+          getInviteUrl: () => discordService.inviteUrl(loader.permissions()),
+          getPlugins: () => plugins,
+          shutdown
+        });
+      }
       void discordService.start(headless.token).catch((err2) => {
         logger.error("discord", `Failed to start: ${formatError2(err2)}`);
       });
