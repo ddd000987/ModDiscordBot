@@ -1,6 +1,7 @@
 import path from 'node:path';
 
 export type { BotMessage, HostMessage, PluginInfo, PluginState } from './protocol.ts';
+export type { BotState, ConfigField, LocalizedText } from '@moddiscordbot/sdk';
 export { createChannel, type HostChannel } from './channel.ts';
 export {
   getPluginConfig,

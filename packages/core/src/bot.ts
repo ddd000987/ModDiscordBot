@@ -10,6 +10,7 @@ import {
   lowMemoryClientOptions,
   readHeadlessOptions,
 } from './headless.ts';
+import { getHeadlessConsole } from './headless-console.ts';
 import { loadConfig } from './config.ts';
 import { PluginLoader } from './loader.ts';
 import { attachCordisLogger, createLogger } from './logger.ts';
@@ -74,8 +75,10 @@ async function main(): Promise<void> {
     logger.warn('discord', formatMissingPermissions(guild, missing, discordService.inviteUrl(required)));
   };
 
+  let currentState = discordService.state;
   let invitePrinted = false;
   root.on('discord/state', (state) => {
+    currentState = state;
     channel.send({ type: 'state', state });
     if (!headless) return;
     logger.info('discord', formatState(state));
@@ -153,6 +156,15 @@ async function main(): Promise<void> {
 
     logger.info('core', formatPluginList(plugins));
     if (headless.token) {
+      const startConsole = getHeadlessConsole();
+      if (startConsole) {
+        startConsole({
+          getState: () => currentState,
+          getInviteUrl: () => discordService.inviteUrl(loader.permissions()),
+          getPlugins: () => plugins,
+          shutdown,
+        });
+      }
       void discordService.start(headless.token).catch((err) => {
         logger.error('discord', `Failed to start: ${formatError(err)}`);
       });

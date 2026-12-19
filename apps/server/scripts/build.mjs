@@ -27,6 +27,29 @@ fs.mkdirSync(outDir, { recursive: true });
 // Shared with plugins at runtime, so they must stay real packages in node_modules.
 const runtimeDeps = ['cordis', 'discord.js', 'yaml'];
 
+// Bundle every JSON file under apps/server/src/locales/ into the server build
+// so adding a new language only requires dropping in a JSON file.
+const localesDir = path.join(serverDir, 'src', 'locales');
+const localesEntry = path.join(serverDir, 'src', 'locales.ts');
+const bundleLocalesPlugin = {
+  name: 'bundle-locales',
+  setup(buildApi) {
+    buildApi.onLoad({ filter: /locales\.ts$/ }, (args) => {
+      if (path.resolve(args.path) !== localesEntry) return null;
+      const bundled = {};
+      for (const entry of fs.readdirSync(localesDir, { withFileTypes: true })) {
+        if (!entry.isFile() || !entry.name.endsWith('.json')) continue;
+        const code = entry.name.slice(0, -'.json'.length);
+        bundled[code] = readJson(path.join(localesDir, entry.name));
+      }
+      return {
+        contents: `export const LOCALES = ${JSON.stringify(bundled)};\n`,
+        loader: 'js',
+      };
+    });
+  },
+};
+
 await build({
   entryPoints: [path.join(serverDir, 'src', 'main.ts')],
   outfile: path.join(outDir, 'index.js'),
@@ -36,6 +59,7 @@ await build({
   target: 'node24',
   sourcemap: true,
   external: [...runtimeDeps, '@discordjs/*', '@moddiscordbot/sdk'],
+  plugins: [bundleLocalesPlugin],
   logLevel: 'warning',
 });
 
